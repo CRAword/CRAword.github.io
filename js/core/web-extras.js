@@ -144,7 +144,6 @@
             });
         }
         patchBackupModal();
-        patchDemoButton();
 
         // 3. 不支持的接口调用提示（静默容错：原脚本会弹错误提示，这里避免干扰）
         document.addEventListener('click', (e) => {
@@ -245,38 +244,6 @@
                 if (msg) { msg.className = 'form-msg error'; msg.textContent = (err && err.message) || '导入失败'; }
             }
         }, true);
-    }
-
-    function patchDemoButton() {
-        const host = document.querySelector('.backup-drawer-btns');
-        if (!host || document.getElementById('btn-demo-seed')) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn';
-        btn.id = 'btn-demo-seed';
-        btn.textContent = '载入测试数据';
-        btn.title = '载入 3 个示例项目（药物 / 器械 / 其他），便于查看各模块实际效果';
-        btn.addEventListener('click', async () => {
-            if (!window.CRA_DEMO) return;
-            let exists = false;
-            try { exists = await window.CRA_DEMO.hasDemo(); } catch (e) { exists = false; }
-            const msg = exists
-                ? '检测到已有示例项目，是否删除并重新生成测试数据？（不影响你创建的真实项目）'
-                : '将向当前浏览器追加 3 个示例项目（不影响已有真实项目），确定载入吗？';
-            if (!window.confirm(msg)) return;
-            btn.disabled = true;
-            btn.textContent = '正在载入…';
-            try {
-                await window.CRA_DEMO.ensure({ force: true });
-                toast('测试数据已载入，即将刷新页面…', 2200);
-                setTimeout(() => location.reload(), 900);
-            } catch (e) {
-                toast('载入失败：' + ((e && e.message) || e));
-                btn.disabled = false;
-                btn.textContent = '载入测试数据';
-            }
-        });
-        host.appendChild(btn);
     }
 
     async function exportFromHref(href) {
