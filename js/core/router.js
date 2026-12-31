@@ -174,14 +174,6 @@
         const mask = document.getElementById('web-boot-mask');
         try {
             await DB.init();
-            // 首次打开自动写入示例项目数据，便于直接查看各模块实际效果
-            if (window.CRA_DEMO && !window.CRA_DEMO.isSeeded()) {
-                if (mask) mask.textContent = '正在准备示例数据…';
-                try {
-                    const seeded = await window.CRA_DEMO.ensure();
-                    if (seeded && seeded.created) console.info('已载入示例项目数据', seeded.projects);
-                } catch (e) { console.warn('示例数据载入失败：', e); }
-            }
             const env = buildEnv();
             const appEl = document.getElementById('app');
             let info = routeInfo();
