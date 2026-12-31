@@ -20,6 +20,6 @@
 - 自动定时邮件提醒；
 - 客户端加密备份、直接生成 PDF 等本地功能。
 
-客户端版下载：**https://github.com/CRAword/722cra/releases/latest**
+客户端版下载：**https://github.com/CRAword/722craword/releases/latest**
 
 > 网页版与客户端版的数据各自独立保存，备份文件格式不同（网页版 `.sqlite`、客户端 `.crabak`），互不通用，请按实际使用的版本分别备份。
