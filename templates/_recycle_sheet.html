@@ -1,0 +1,47 @@
+<!-- 回收站弹窗：项目页右栏 / 中心概览左栏共用，删除的数据先到这里，可批量恢复或永久删除 -->
+<div class="rail-sheet-mask" id="sheet-recycle" data-project="{{ project.id }}" hidden>
+    <div class="cm-modal rail-sheet rail-sheet--recycle">
+        <div class="cm-modal-head">
+            <span class="cm-modal-title">回收站</span>
+            <button type="button" class="icon-btn rail-sheet-close" title="关闭">✕</button>
+        </div>
+        <section class="recycle-page rail-sheet-page" data-project="{{ project.id }}">
+            <div class="cd-toolbar recycle-toolbar">
+                <select class="input input-sm recycle-filter" id="recycle-f-type">
+                    <option value="">全部类型</option>
+                </select>
+                <input type="text" class="input input-sm recycle-filter" id="recycle-f-q" placeholder="搜索内容或中心...">
+                <span class="cd-count" id="recycle-count"></span>
+                <div class="bar-actions">
+                    <button class="btn btn-ghost btn-sm" id="recycle-batch-restore" disabled>批量恢复</button>
+                </div>
+                <div class="bar-danger">
+                    <button class="btn btn-ghost btn-sm" id="recycle-batch-purge" disabled>批量永久删除</button>
+                </div>
+            </div>
+            <div class="cd-table-scroll">
+            <table class="cd-table recycle-table">
+                <colgroup>
+                    <col style="width:44px"><col style="width:6rem"><col>
+                    <col style="width:11rem"><col style="width:10rem"><col style="width:8.5rem">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="recycle-check-all"></th>
+                        <th>类型</th>
+                        <th>内容</th>
+                        <th>所属中心</th>
+                        <th>删除时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="recycle-list"></tbody>
+            </table>
+            </div>
+            <div class="empty-state" id="recycle-empty" hidden>
+                <div class="empty-title">回收站为空</div>
+                <div class="empty-sub">删除的数据会先移到这里，可随时恢复。清空后不可找回。</div>
+            </div>
+        </section>
+    </div>
+</div>

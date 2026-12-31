@@ -1,0 +1,14 @@
+<!-- 监查记录表：内嵌铺满工作区；右上角浮动导出按钮，保存状态在左上角 -->
+<div class="mnwb-page" id="mnwbOverlay">
+    <div class="nts-body">
+        <div class="nts-canvas" id="mnwbTable" data-log="{{ monitoring_log.id }}"></div>
+        <div class="nts-empty" id="mnwbEmpty">正在加载表格…</div>
+    </div>
+    <span class="mnwb-status">
+        <span class="nts-meta" id="mnwbMeta"></span>
+        <span class="ps-msg" id="mnwbMsg"></span>
+    </span>
+    <div class="mnwb-tools">
+        <button class="nts-export" id="mnwbExport" type="button" disabled>导出 Excel</button>
+    </div>
+</div>

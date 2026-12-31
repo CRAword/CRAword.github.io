@@ -1,0 +1,754 @@
+{% extends "base.html" %}
+{% block title %}CRA 工作台 · 首页{% endblock %}
+{% block content %}
+<div class="page home-page">
+    <header class="topbar glass">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-mark">CRA</span>
+                <span class="brand-name">CRA 工作台</span>
+            </div>
+            <div class="home-top-data">
+                <button type="button" class="home-data-btn" id="home-btn-backup" title="导出完整 .sqlite 数据库备份到本地">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11"></path><path d="m7.5 10 4.5 4.5L16.5 10"></path><path d="M4 17.5v1.5A2 2 0 0 0 6 21h12a2 2 0 0 0 2-2v-1.5"></path></svg>
+                    <span class="home-data-label">备份</span>
+                </button>
+                <span class="home-data-sep" aria-hidden="true"></span>
+                <button type="button" class="home-data-btn" id="home-btn-import" title="选择 .sqlite 备份文件替换当前浏览器内全部数据">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"></path><path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path><path d="M4 17.5v1.5A2 2 0 0 0 6 21h12a2 2 0 0 0 2-2v-1.5"></path></svg>
+                    <span class="home-data-label">导入</span>
+                </button>
+                <input type="file" id="home-import-file" accept=".sqlite,.db,application/octet-stream" hidden>
+            </div>
+            <!-- 全部项目统计：与顶栏同行，把纵向空间留给下方内容 -->
+            <div class="topbar-mid">
+                <div class="ovh-stats" id="home-stats">
+                    <div class="ovh-stat">
+                        <span class="ovh-stat-label">项目</span>
+                        <span class="ovh-stat-value" id="st-projects">--</span>
+                    </div>
+                    <div class="ovh-stat">
+                        <span class="ovh-stat-label">中心</span>
+                        <span class="ovh-stat-value" id="st-centers">--</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="topbar-actions">
+                <button type="button" class="btn btn-ghost home-dev-link" id="btn-about-developer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg>
+                    <span>关于开发者</span>
+                </button>
+                <button type="button" class="btn btn-ghost home-dev-link" id="btn-reward-developer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"></path></svg>
+                    <span>赞赏开发者</span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="btn-toolbox">工具箱</button>
+                <button type="button" class="btn btn-ghost" id="btn-recycle">回收站</button>
+                <button type="button" class="btn btn-ghost" id="btn-settings">设置</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 白框：左栏项目列表 + 右侧工作日历 -->
+    <div class="project-shell home-shell" id="home-root">
+        <main class="project-main project-main--fill">
+            <!-- 📋 本周日志：弹窗打开，可放大铺满白框；按周 7 格台账，格内按项目分组 -->
+            <div class="home-modal-layer" id="ov-log-layer" hidden>
+                <div class="home-modal-card home-log-card" id="ov-log-panel">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title">本周日志</span>
+                        <span class="ov-week-range" id="ov-log-range"></span>
+                        <div class="home-modal-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" id="ov-log-prev">‹ 上一周</button>
+                            <button type="button" class="btn btn-ghost btn-sm" id="ov-log-next">下一周 ›</button>
+                            <button type="button" class="btn btn-ghost btn-sm" id="ov-log-today">今天</button>
+                            <input type="date" class="input input-sm ov-log-jump" id="ov-log-jump" title="选择日期，跳转到该日所在周">
+                            <span class="ov-week-hint">完成今日待办自动生成记录；点格子底部「添加自定义日志」手动补记</span>
+                            <button type="button" class="home-modal-max" id="ov-log-max" title="放大 / 还原">放大 ⤢</button>
+                            <button type="button" class="home-modal-close" id="ov-log-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body">
+                        <div class="ov-week-body home-log-week-body" id="ov-log-body"></div>
+                        <div class="home-log-editor-scrim" id="ov-log-editor-scrim" hidden></div>
+                        <aside class="home-log-editor" id="ov-log-editor" hidden>
+                            <div class="home-log-editor-head">
+                                <span class="home-log-editor-title" id="ov-log-editor-title">新增自定义日志</span>
+                                <button type="button" class="home-modal-close" id="ov-log-editor-close" title="关闭">✕</button>
+                            </div>
+                            <div class="home-log-editor-body" id="ov-log-editor-body"></div>
+                            <div class="home-log-editor-foot">
+                                <span class="form-msg" id="ov-log-editor-msg"></span>
+                                <button type="button" class="btn btn-ghost btn-sm" id="ov-log-editor-cancel">取消</button>
+                                <button type="button" class="btn btn-primary btn-sm" id="ov-log-editor-save">保存</button>
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 📅 当天待办清单：点日历格子打开，只读，条目可跳来源 -->
+            <div class="home-modal-layer" id="hmc-layer" hidden>
+                <div class="home-modal-card hmc-day-card">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title" id="hmc-day-title">当天待办</span>
+                        <span class="ov-week-range" id="hmc-day-range"></span>
+                        <div class="home-modal-actions">
+                            <div class="hmc-search hmc-day-search">
+                                <svg class="hmc-search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.3 4.3"/></svg>
+                                <input type="search" class="hmc-search-input" id="hmc-day-search" placeholder="搜索姓名 / 编号 / 事项" autocomplete="off" aria-label="搜索当天待办">
+                            </div>
+                            <button type="button" class="home-modal-close" id="hmc-day-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body">
+                        <div class="hmc-day-tabs" id="hmc-day-tabs" hidden></div>
+                        <div class="hmc-day-list" id="hmc-day-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工作报表：只读工作日志，按期间与项目统计完成量；弹窗打开，可回看既往，区间止于今天 -->
+            <div class="home-modal-layer" id="ov-rep-layer" hidden>
+                <div class="home-modal-card ov-rep-modal-card" id="ov-rep-panel">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title">工作报表</span>
+                        <div class="home-modal-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" id="ov-rep-clear" hidden title="清除项目筛选">全部项目</button>
+                            <button type="button" class="btn btn-ghost btn-sm ov-rep-copy" id="ov-rep-copy" disabled title="复制本期报表摘要">复制摘要</button>
+                            <button type="button" class="home-modal-close" id="ov-rep-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body">
+                        <div class="ov-week-head">
+                            <div class="ov-rep-views" id="ov-rep-views">
+                                <button type="button" class="ov-rep-view" data-view="day">天</button>
+                                <button type="button" class="ov-rep-view" data-view="week">周</button>
+                                <button type="button" class="ov-rep-view is-on" data-view="month">月</button>
+                                <button type="button" class="ov-rep-view" data-view="year">年</button>
+                                <button type="button" class="ov-rep-view" data-view="custom">自定义</button>
+                            </div>
+                            <div class="ov-cal-nav" id="ov-rep-nav">
+                                <button type="button" class="btn btn-ghost btn-sm" id="ov-rep-prev">‹ 上一月</button>
+                                <span class="ov-week-range" id="ov-rep-range"></span>
+                                <button type="button" class="btn btn-ghost btn-sm" id="ov-rep-next">下一月 ›</button>
+                                <button type="button" class="btn btn-ghost btn-sm" id="ov-rep-today">今天</button>
+                            </div>
+                            <div class="ov-rep-custom" id="ov-rep-custom" hidden>
+                                <label class="ov-rep-date" title="起始日期">
+                                    <span id="ov-rep-start-text">{{ month_start_iso }}</span>
+                                    <svg class="ov-rep-date-ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17"/><path d="M8 3v3.4M16 3v3.4"/></svg>
+                                    <input type="date" id="ov-rep-start" aria-label="起始日期">
+                                </label>
+                                <span class="ov-rep-sep">至</span>
+                                <label class="ov-rep-date" title="结束日期">
+                                    <span id="ov-rep-end-text">{{ today_iso }}</span>
+                                    <svg class="ov-rep-date-ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17"/><path d="M8 3v3.4M16 3v3.4"/></svg>
+                                    <input type="date" id="ov-rep-end" aria-label="结束日期">
+                                </label>
+                            </div>
+                        </div>
+                        <div class="ov-week-body" id="ov-rep-body">
+                            <div class="ov-week-empty">统计中…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 开发者信息与微信赞赏 -->
+            <div class="home-modal-layer home-developer-layer" id="about-developer-layer" hidden>
+                <div class="home-modal-card developer-modal-card" role="dialog" aria-modal="true" aria-labelledby="about-developer-title">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title" id="about-developer-title">关于开发者</span>
+                        <div class="home-modal-actions">
+                            <button type="button" class="home-modal-close" id="about-developer-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body developer-modal-body">
+                        <img class="developer-logo dev-logo-light" src="{{ url_for('static', filename='branding/dev-mark.png') }}" alt="开发者 Logo">
+                        <img class="developer-logo dev-logo-dark" src="{{ url_for('static', filename='branding/dev-mark-dark.png') }}" alt="开发者 Logo">
+                        <div class="developer-name">CRA 工作台</div>
+                        <div class="developer-version">V{{ config.APP_VERSION }} · 开发者 {{ config.APP_DEVELOPER }}</div>
+                        <p class="developer-intro">一款面向临床监查员的本地工作工具，帮助整理项目、随访、监查、物资与日常待办。</p>
+                        <div class="developer-notice">
+                            <strong>重要提示</strong>
+                            <p>本工具仅用于工作辅助与信息整理。计算结果、相关性推演、提醒、汇总及导出内容均仅供参考，不构成也不替代医学判断、诊疗建议或任何专业结论。请结合原始资料、临床试验方案、现行法规及机构要求，由具备相应资质的人员进行人工复核与最终判断。</p>
+                        </div>
+                        <p class="developer-support">如果软件对你有帮助，欢迎赞赏开发者。你的支持是我持续维护和改进工具的动力。</p>
+                        <button type="button" class="btn btn-primary" id="about-to-reward">赞赏开发者</button>
+                        <p class="developer-copyright">© 2026 {{ config.APP_DEVELOPER }} · 保留所有权利<br>本软件免费供临床监查工作使用，未经许可请勿复制、转售或作为自有成果发布。</p>
+                    </div>
+                </div>
+            </div>
+            <!-- 使用说明：内容来自后端 HELP_SECTIONS，与 PDF 下载同源 -->
+            <div class="home-modal-layer" id="help-layer" hidden>
+                <div class="home-modal-card help-modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title" id="help-title">使用说明</span>
+                        <div class="home-modal-actions">
+                            <a class="btn btn-ghost" id="help-download" href="/api/help/pdf">下载 PDF</a>
+                            <button type="button" class="home-modal-close" id="help-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body help-modal-body">
+                        {% for section_title, items in help_sections %}
+                        <section class="help-section">
+                            <h3 class="help-section-title">{{ section_title }}</h3>
+                            {% for name, text in items %}
+                            <div class="help-item">
+                                <span class="help-item-name">{{ name }}</span>
+                                <p class="help-item-text">{{ text }}</p>
+                            </div>
+                            {% endfor %}
+                        </section>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="home-modal-layer home-developer-layer" id="reward-developer-layer" hidden>
+                <div class="home-modal-card reward-modal-card" role="dialog" aria-modal="true" aria-labelledby="reward-developer-title">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title" id="reward-developer-title">赞赏开发者</span>
+                        <div class="home-modal-actions">
+                            <button type="button" class="home-modal-close" id="reward-developer-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body reward-modal-body">
+                        <img class="reward-code-image" src="{{ url_for('static', filename='branding/reward-code.png') }}" alt="微信赞赏码" draggable="false">
+                        <p>使用微信扫一扫，即可赞赏开发者</p>
+                        <span>感谢你的支持</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具箱：通用临床小工具，不绑项目；纯前端计算，窗期预设存服务端 -->
+            <div class="home-modal-layer" id="toolbox-layer" hidden>
+                <div class="home-modal-card toolbox-card" role="dialog" aria-modal="true" aria-labelledby="toolbox-title">
+                    <div class="home-modal-head">
+                        <span class="home-modal-title" id="toolbox-title">工具箱</span>
+                        <div class="home-modal-actions">
+                            <button type="button" class="home-modal-close" id="toolbox-close" title="关闭">✕</button>
+                        </div>
+                    </div>
+                    <div class="home-modal-body">
+                        <div class="toolbox-body">
+                            <div class="cd-tabs toolbox-tabs" role="tablist" aria-label="工具箱">
+                                <button class="cd-tab active" id="toolbox-tab-window" type="button" role="tab" aria-selected="true" data-tool="window">窗期计算</button>
+                                <button class="cd-tab" id="toolbox-tab-ctcae" type="button" role="tab" aria-selected="false" data-tool="ctcae">CTCAE 6.0</button>
+                                <button class="cd-tab" id="toolbox-tab-device" type="button" role="tab" aria-selected="false" data-tool="device">器械相关性判定</button>
+                            </div>
+                            <div class="toolbox-main">
+                                <section class="toolbox-page active" id="tool-window" role="tabpanel" aria-labelledby="toolbox-tab-window">
+                                    <div class="tw-layout">
+                                        <div class="tw-rules">
+                                            <div class="tw-rules-head">
+                                                <span>常用窗期</span>
+                                                <button type="button" class="tw-new" id="tw-new">＋ 新增</button>
+                                            </div>
+                                            <div class="tw-rules-list" id="tw-rules-list"></div>
+                                        </div>
+                                        <div class="tw-pane" id="tw-pane"></div>
+                                    </div>
+                                </section>
+                                <section class="toolbox-page" id="tool-ctcae" role="tabpanel" aria-labelledby="toolbox-tab-ctcae" hidden>
+                                    <div class="ctcae">
+                                        <div class="ctcae-source">
+                                            <div class="ctcae-source-main">
+                                                <strong>CTCAE 6.0 术语检索与辅助定级</strong>
+                                                <span>检索官方术语与中文分级标准；输入指标和数值可直接得到分级建议，多个指标会分别列出。</span>
+                                            </div>
+                                            <div class="ctcae-badges">
+                                                <span class="ctcae-badge">850 个术语</span>
+                                                <span class="ctcae-badge">MedDRA 28.0</span>
+                                                <span class="ctcae-badge">NCI 官方数据</span>
+                                            </div>
+                                        </div>
+                                        <div class="ctcae-search-row">
+                                            <input class="input" id="ct-search" type="search" maxlength="2000" aria-label="检索术语、常见说法或输入指标" placeholder="检索术语、常见说法或指标，如：拉肚子、WBC 2.9 + ANC 0.8">
+                                            <select class="input ct-soc-select" id="ct-soc" aria-label="按系统器官分类筛选"><option value="">全部系统器官分类</option></select>
+                                            <span class="ctcae-result-count" id="ct-count">850 个术语</span>
+                                            <button type="button" class="btn btn-ghost btn-sm" id="ct-clear">清空</button>
+                                        </div>
+                                        <div class="ctcae-workspace">
+                                            <aside class="ctcae-results" aria-label="CTCAE 匹配结果">
+                                                <div class="ctcae-results-head">匹配结果</div>
+                                                <div class="ctcae-results-list" id="ct-results"></div>
+                                            </aside>
+                                            <main class="ctcae-detail" id="ct-detail">
+                                                <div class="ctcae-empty">
+                                                    <strong>输入术语、常见说法或指标</strong>
+                                                    <span>例如：拉肚子、WBC 2.9 + ANC 0.8。识别到多个指标时会分别生成卡片。</span>
+                                                </div>
+                                            </main>
+                                        </div>
+                                        <div class="ctcae-footnote">
+                                            <span>独立工具：不读取或写入项目、受试者、AE/SAE 记录。</span>
+                                            <span>CTCAE 等级只表示严重程度，不等于结局、SAE 判定或因果关系；最终分级需人工确认。</span>
+                                        </div>
+                                    </div>
+                                </section>
+                                <section class="toolbox-page" id="tool-device" role="tabpanel" aria-labelledby="toolbox-tab-device" hidden>
+                                    <div class="tdev">
+                                        <div class="tdev-source">
+                                            <div class="tdev-source-main">
+                                                <strong>器械相关性判定</strong>
+                                                <span>依据《医疗器械_体外诊断试剂临床试验严重不良事件报告表范本》6.9.1 / 6.9.2</span>
+                                            </div>
+                                            <div class="tdev-badges">
+                                                <span class="tdev-badge">依据版本：2022</span>
+                                                <span class="tdev-badge is-warn">尚未核验新版</span>
+                                            </div>
+                                        </div>
+                                        <label class="field tdev-event">
+                                            <span class="field-label">事件名称（选填，仅用于复制结论）</span>
+                                            <input class="input" id="dev-event" type="text" maxlength="80" placeholder="如：穿刺部位出血">
+                                        </label>
+                                        <div class="tdev-groups">
+                                            <div class="tdev-group">
+                                                <div class="tdev-group-head"><span>支持有关</span><span id="dev-related-count">0 / 5</span></div>
+                                                <div class="tdev-list">
+                                                    <div class="tdev-item" data-key="r-time" data-label="两者存在合理时间关系">
+                                                        <span class="tdev-item-text">两者存在合理时间关系</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="两者存在合理时间关系">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-time" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-time" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-time" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="r-known" data-label="试验器械已知风险或者可以用试验器械的机理去解释">
+                                                        <span class="tdev-item-text">试验器械已知风险或者可以用试验器械的机理去解释</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="试验器械已知风险或者可以用试验器械的机理去解释">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-known" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-known" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-known" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="r-dechallenge" data-label="停止使用后伤害减轻或者消失">
+                                                        <span class="tdev-item-text">停止使用后伤害减轻或者消失</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="停止使用后伤害减轻或者消失">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-dechallenge" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-dechallenge" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-dechallenge" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="r-rechallenge" data-label="再次使用后伤害再次出现">
+                                                        <span class="tdev-item-text">再次使用后伤害再次出现</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="再次使用后伤害再次出现">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-rechallenge" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-rechallenge" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-rechallenge" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="r-other" data-label="无法用其他影响因素解释">
+                                                        <span class="tdev-item-text">无法用其他影响因素解释</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="无法用其他影响因素解释">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-other" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-other" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-r-other" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="tdev-group">
+                                                <div class="tdev-group-head"><span>支持无关</span><span id="dev-unrelated-count">0 / 3</span></div>
+                                                <div class="tdev-list">
+                                                    <div class="tdev-item" data-key="u-time" data-label="两者不存在合理时间关系">
+                                                        <span class="tdev-item-text">两者不存在合理时间关系</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="两者不存在合理时间关系">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-time" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-time" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-time" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="u-type" data-label="该不良事件为该试验器械不可能导致的事件类型">
+                                                        <span class="tdev-item-text">该不良事件为该试验器械不可能导致的事件类型</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="该不良事件为该试验器械不可能导致的事件类型">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-type" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-type" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-type" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="tdev-item" data-key="u-other" data-label="该不良事件可用合并用械/药、患者病情进展、其他治疗影响来解释">
+                                                        <span class="tdev-item-text">该不良事件可用合并用械/药、患者病情进展、其他治疗影响来解释</span>
+                                                        <div class="tdev-opts" role="radiogroup" aria-label="该不良事件可用合并用械/药、患者病情进展、其他治疗影响来解释">
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-other" value="yes"><span>满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-other" value="no"><span>不满足</span></label>
+                                                            <label class="tdev-opt"><input type="radio" name="dev-u-other" value="unknown"><span>无法判断</span></label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="tdev-result" id="dev-result"></div>
+                                        <div class="tdev-note">本工具按内置规则推演，不替代研究者/医学监查员最终判定；最终因果结论与报告时限以当前方案和法规要求为准。</div>
+                                        <div class="tdev-actions">
+                                            <button type="button" class="btn btn-ghost btn-sm" id="dev-clear">清空</button>
+                                            <button type="button" class="btn btn-primary btn-sm" id="dev-copy">复制结论</button>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="home-main">
+                <!-- 项目卡：字母序号 + 简称 ⋯ / 类型 + 方案编号，点击进入项目 -->
+                <section class="home-projects">
+                    <div class="home-sec-head">
+                        <h1 class="home-sec-title">项目</h1>
+                        <div class="home-proj-tabs" id="home-proj-tabs">
+                            <button type="button" class="is-on" data-tab="active">进行中 <span id="hm-active-count">0</span></button>
+                            <button type="button" data-tab="archived">已归档 <span id="hm-archived-count">0</span></button>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm home-new-btn bar-end" id="btn-new-project">新建项目</button>
+                    </div>
+                    <div class="home-proj-scroll">
+                        <div class="home-proj-grid" id="home-proj-grid"></div>
+                        <div class="empty-state" id="home-proj-empty" hidden>
+                            <div class="empty-title">还没有项目</div>
+                            <div class="empty-sub">点击右上角「新建项目」创建第一个项目。</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 右侧主区：工作日历（可切月；过去=工作日志，本月=待办，下月=入窗投影） -->
+                <section class="home-widget home-cal-widget">
+                    <header class="home-widget-head home-cal-head" id="hmc-head">
+                        <div class="hmc-title-nav">
+                            <button type="button" class="hmc-nav-btn" id="hmc-prev-month" title="上一周期">‹</button>
+                            <span class="home-cal-range" id="hmc-range"></span>
+                            <button type="button" class="hmc-nav-btn" id="hmc-next-month" title="下一周期">›</button>
+                        </div>
+                        <div class="hmc-views" role="group" aria-label="日历视图">
+                            <button type="button" data-view="day" title="日视图">日</button>
+                            <button type="button" data-view="week" title="周视图">周</button>
+                            <button type="button" class="is-on" data-view="month" aria-pressed="true" title="月视图">月</button>
+                            <button type="button" data-view="year" title="年视图">年</button>
+                        </div>
+                        <div class="home-cal-filters">
+                            <select class="input input-sm ov-pill" id="hmc-project" title="按项目筛选">
+                                <option value="">全部项目</option>
+                            </select>
+                            <select class="input input-sm ov-pill" id="hmc-type" title="按任务类型筛选">
+                                <option value="">全部类型</option>
+                                <option value="todo">待办</option>
+                                <option value="followup">待随访</option>
+                                <option value="ethics">伦理年审</option>
+                                <option value="equipment">仪器设备</option>
+                                <option value="custom">自定义追踪</option>
+                                <option value="gcp">GCP有效期</option>
+                                <option value="device_expiry">器械有效期</option>
+                                <option value="drug_expiry">药物有效期</option>
+                                <option value="monitor">监查计划</option>
+                                <option value="mn">监查待办</option>
+                                <option value="pay">付款计划</option>
+                            </select>
+                        </div>
+                        <div class="hmc-search">
+                            <svg class="hmc-search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.3 4.3"/></svg>
+                            <input type="search" class="hmc-search-input" id="hmc-search-input" placeholder="搜索本月日志…" autocomplete="off" aria-label="搜索本月日志">
+                            <div class="hmc-search-results" id="hmc-search-results" hidden></div>
+                        </div>
+                        <button type="button" class="hmc-add-btn" id="hmc-add" title="新增日志/待办">＋</button>
+                    </header>
+                    <div class="home-cal-body">
+                        <div class="home-cal-weekdays" id="hmc-weekdays" aria-hidden="true">
+                            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="is-weekend">六</span><span class="is-weekend">日</span>
+                        </div>
+                        <div class="home-cal-grid" id="hmc-grid">
+                            <div class="home-cal-empty">加载中…</div>
+                        </div>
+                        <div class="hmc-week" id="hmc-week" hidden></div>
+                        <div class="hmc-daypage" id="hmc-daypage" hidden></div>
+                        <div class="hmc-year" id="hmc-year" hidden></div>
+                    </div>
+                    <footer class="home-cal-foot">
+                        <button type="button" id="hmc-go-today">今日</button>
+                        <button type="button" id="hmc-week-log">本周日志</button>
+                        <button type="button" id="hmc-summary">工作日志汇总</button>
+                        <button type="button" id="hmc-report">工作报表</button>
+                        <button type="button" id="hmc-todo-notify">待办通知</button>
+                    </footer>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- 工作日志汇总：只读 Univer 表，首次打开时加载表格组件 -->
+    <div class="home-modal-layer" id="ftOverlay" hidden>
+        <div class="home-modal-card home-sum-modal-card" id="home-sum-card">
+            <div class="home-modal-head">
+                <span class="home-modal-title">工作日志汇总</span>
+                <span class="ft-meta" id="ftMeta"></span>
+                <span class="ps-msg" id="ftMsg"></span>
+                <span class="ft-readonly">只读</span>
+                <span class="ft-hint">修改不保存，导出以服务端数据为准</span>
+                <span class="flex-space"></span>
+                <button type="button" class="ft-export" id="ftExport" disabled>导出本表</button>
+                <button type="button" class="home-modal-max" id="ftMax" title="放大 / 还原">放大 ⤢</button>
+                <button type="button" class="home-modal-close" id="ftBack" title="关闭">✕</button>
+            </div>
+            <div class="home-modal-body home-sum-body">
+                <div class="ft-canvas" id="followupTable" data-src="/api/worklog-table"></div>
+                <div class="ft-empty" id="ftEmpty" hidden>正在加载表格…</div>
+            </div>
+        </div>
+    </div>
+    <button id="ftCard" type="button" hidden></button>
+
+    <!-- 回收站：居中弹窗，仅已删除项目；恢复 / 永久删除 -->
+    <div class="rail-sheet-mask" id="sheet-home-recycle" hidden>
+        <div class="cm-modal rail-sheet rail-sheet--recycle">
+            <div class="cm-modal-head">
+                <span class="cm-modal-title">回收站</span>
+                <button type="button" class="icon-btn rail-sheet-close" id="home-recycle-close" title="关闭">✕</button>
+            </div>
+            <section class="recycle-page rail-sheet-page">
+                <p class="page-hint">回收站中的项目可以恢复；永久删除后将无法找回。</p>
+                <div class="cd-table-scroll">
+                    <div class="recycle-list" id="home-recycle-list"></div>
+                </div>
+                <div class="empty-state" id="home-recycle-empty" hidden>
+                    <div class="empty-title">回收站为空</div>
+                    <div class="empty-sub">删除的项目会先移到这里，可随时恢复。</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 数据备份 · 导出：勾选项目（默认全选，含已归档）+ 备份密码 -->
+    <div class="rail-sheet-mask" id="sheet-backup-export" hidden>
+        <div class="cm-modal backup-modal">
+            <div class="cm-modal-head">
+                <span class="cm-modal-title">导出备份</span>
+                <button type="button" class="icon-btn" id="backup-export-close" title="关闭">✕</button>
+            </div>
+            <p class="page-hint">备份为加密文件，包含所选项目的全部数据；中心文件与监查提示不在包内，换电脑后重新绑定目录即可。</p>
+            <div class="backup-list-head">
+                <label class="backup-check"><input type="checkbox" id="backup-export-all" checked>全选</label>
+                <span class="settings-desc" id="backup-export-count"></span>
+            </div>
+            <div class="backup-project-list" id="backup-export-list"></div>
+            <label class="field">
+                <span class="field-label">备份密码（至少 6 位，导入时需输入同一密码）</span>
+                <input class="input" id="backup-export-pass" type="password" autocomplete="new-password">
+            </label>
+            <div class="form-foot">
+                <span class="form-msg" id="backup-export-msg"></span>
+                <div class="form-foot-btns">
+                    <button type="button" class="btn btn-primary" id="btn-do-export">导出</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据备份 · 导入：备份文件 + 密码；一律新增项目 -->
+    <div class="rail-sheet-mask" id="sheet-backup-import" hidden>
+        <div class="cm-modal backup-modal">
+            <div class="cm-modal-head">
+                <span class="cm-modal-title">导入备份</span>
+                <button type="button" class="icon-btn" id="backup-import-close" title="关闭">✕</button>
+            </div>
+            <p class="page-hint">备份中的项目将作为全新项目导入，自动分配项目序号；与现有项目互不影响，同名项目也不会合并。</p>
+            <label class="field">
+                <span class="field-label">备份文件（.crabak）</span>
+                <input class="input backup-file-input" id="backup-import-file" type="file" accept=".crabak">
+            </label>
+            <label class="field">
+                <span class="field-label">备份密码</span>
+                <input class="input" id="backup-import-pass" type="password" autocomplete="off">
+            </label>
+            <div class="form-foot">
+                <span class="form-msg" id="backup-import-msg"></span>
+                <div class="form-foot-btns">
+                    <button type="button" class="btn btn-primary" id="btn-do-import">导入</button>
+                </div>
+            </div>
+            <div class="backup-import-result" id="backup-import-result" hidden></div>
+        </div>
+    </div>
+
+    <!-- 设置 · 右侧抽屉（不遮挡整页，点 ✕ / Esc 收起） -->
+    <!-- 首次打开提醒：数据保存在当前浏览器，清理/换设备会丢失，提示先备份 -->
+    <div class="home-modal-layer" id="web-data-notice-layer" hidden>
+        <div class="home-modal-card data-notice-card" role="dialog" aria-modal="true" aria-labelledby="data-notice-title">
+            <div class="home-modal-head">
+                <span class="home-modal-title" id="data-notice-title">数据安全提醒</span>
+                <button type="button" class="home-modal-close" id="data-notice-close" title="关闭">✕</button>
+            </div>
+            <div class="home-modal-body data-notice-body">
+                <div class="data-notice-lines">
+                    <p>数据仅保存在当前浏览器。</p>
+                    <p>清理浏览器数据、换浏览器/电脑、使用无痕模式，都会导致数据丢失。</p>
+                    <p>请定期点「备份」导出 .sqlite 文件；清理前先备份。</p>
+                </div>
+                <div class="data-notice-foot-note">此提示仅在当前浏览器首次打开时显示一次</div>
+            </div>
+            <div class="data-notice-foot">
+                <button type="button" class="btn btn-primary btn-sm" id="data-notice-ok">我知道了</button>
+            </div>
+        </div>
+    </div>
+    <!-- 待办通知：按客户端提醒规则汇总某中心待办，供复制文字或截图发送给 CRC / 中心人员 -->
+    <div class="home-modal-layer" id="todo-notify-layer" hidden>
+        <div class="home-modal-card todo-notify-card" id="todo-notify-card">
+            <div class="home-modal-head">
+                <span class="home-modal-title">待办通知</span>
+                <label class="tn-ctl"><span>项目</span><select id="tn-project"></select></label>
+                <label class="tn-ctl"><span>中心</span><select id="tn-center"></select></label>
+                <span class="tn-head-msg" id="tn-msg"></span>
+                <button type="button" class="home-modal-close" id="tn-close" title="关闭">✕</button>
+            </div>
+            <div class="home-modal-body tn-body">
+                <div class="tn-sheet" id="tn-sheet"></div>
+            </div>
+            <div class="tn-foot">
+                <span class="tn-hint">可直接截图上方卡片，或复制文字后发送给中心 CRC / 相关人员</span>
+                <button type="button" class="btn btn-primary btn-sm" id="tn-copy">复制文字</button>
+            </div>
+        </div>
+    </div>
+    <aside class="side-drawer glass" id="settings-drawer" aria-hidden="true">
+        <div class="drawer-head">
+            <h2 class="drawer-title">⚙️ 设置</h2>
+            <button class="icon-btn" id="settings-close" title="关闭">✕</button>
+        </div>
+        <div class="drawer-body">
+            <!-- 界面设置 -->
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">界面设置</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        <span class="settings-name">文字大小</span>
+                        <span class="settings-desc">调整全局界面文字，立即生效</span>
+                    </div>
+                    <div class="segmented" id="seg-fs">
+                        <button type="button" data-value="small">小</button>
+                        <button type="button" data-value="normal">标准</button>
+                        <button type="button" data-value="large">大</button>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        <span class="settings-name">背景</span>
+                        <span class="settings-desc">选择工作台的背景色调</span>
+                    </div>
+                    <div class="segmented" id="seg-bg">
+                        <button type="button" data-value="default">浅灰</button>
+                        <button type="button" data-value="warm">暖白</button>
+                        <button type="button" data-value="mist">冷雾</button>
+                        <button type="button" data-value="dark">深色</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 数据备份：全量项目数据加密备份；中心文件与监查提示不入包，重新绑定目录自动重建 -->
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">数据备份</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        <span class="settings-name">导出 / 导入备份</span>
+                        <span class="settings-desc">用于换电脑或项目交接；导入一律作为新项目，不影响现有数据</span>
+                    </div>
+                    <div class="backup-drawer-btns">
+                        <button type="button" class="btn" id="btn-backup-export">导出备份</button>
+                        <button type="button" class="btn" id="btn-backup-import">导入备份</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 邮箱配置（发件账户，全部项目共用） -->
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">邮箱配置</h3>
+                <div class="form-grid">
+                    <label class="field">
+                        <span class="field-label">发件邮箱</span>
+                        <input class="input" id="s-sender" type="email" placeholder="例如：cra@example.com">
+                    </label>
+                    <label class="field">
+                        <span class="field-label">SMTP 服务器</span>
+                        <input class="input" id="s-smtp-host" type="text" placeholder="例如：smtp.qq.com">
+                    </label>
+                    <label class="field">
+                        <span class="field-label">SMTP 端口</span>
+                        <input class="input" id="s-smtp-port" type="text" placeholder="例如：465">
+                    </label>
+                    <label class="field">
+                        <span class="field-label">加密方式</span>
+                        <select class="input" id="s-smtp-enc">
+                            <option value="ssl">SSL</option>
+                            <option value="tls">STARTTLS</option>
+                            <option value="none">不加密</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">登录用户名</span>
+                        <input class="input" id="s-smtp-user" type="text" placeholder="通常与发件邮箱一致">
+                    </label>
+                    <label class="field">
+                        <span class="field-label">密码 / 授权码</span>
+                        <input class="input" id="s-smtp-pass" type="password" placeholder="邮箱密码或第三方授权码">
+                    </label>
+                </div>
+            </section>
+
+            <!-- 收件箱配置（全部项目共用；各项目按自身发送规则触发，一个项目一封邮件） -->
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">收件箱配置</h3>
+                <div class="form-grid">
+                    <label class="field field-full">
+                        <span class="field-label">收件邮箱</span>
+                        <textarea class="input" id="s-rcpt" rows="1" placeholder="每行一个，例如：team@example.com"></textarea>
+                    </label>
+                </div>
+                <span class="settings-desc">全部项目共用此收件箱；每个项目按自身发送规则触发，当日提醒汇总为一封邮件。多个邮箱每行一个，也可用 ; 或 , 分隔。</span>
+            </section>
+            <div class="form-foot">
+                <span class="form-msg" id="mail-msg"></span>
+                <div class="form-foot-btns">
+                    <button type="button" class="btn btn-primary" id="btn-save-mail">保存配置</button>
+                </div>
+            </div>
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">帮助</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        <span class="settings-name">使用说明</span>
+                        <span class="settings-desc">查看各模块用法，可下载为 PDF</span>
+                    </div>
+                    <button type="button" class="btn btn-ghost" id="help-open">查看</button>
+                </div>
+            </section>
+            <section class="drawer-section">
+                <h3 class="drawer-section-title">关于</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        <span class="settings-name">CRA 工作台 V{{ config.APP_VERSION }}</span>
+                        <span class="settings-desc">开发者 {{ config.APP_DEVELOPER }} · 保留所有权利</span>
+                    </div>
+                    <button type="button" class="btn btn-ghost" id="about-refresh" title="刷新页面获取最新版本">刷新页面</button>
+                </div>
+                <span class="settings-desc">网页版随站点同步更新，无需单独下载安装；刷新浏览器即可使用最新版本，如未生效可按 Ctrl+F5 强制刷新。</span>
+                <div class="settings-risk">
+                    <strong>数据安全提醒</strong>
+                    数据仅保存在当前浏览器。<br>
+                    清理浏览器数据、换浏览器/电脑、使用无痕模式，都会导致数据丢失。<br>
+                    请定期点「备份」导出 .sqlite 文件；清理前先备份。
+                </div>
+            </section>
+        </div>
+    </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitoring_todo_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/overview_cards.js') }}"></script>
+<script src="{{ url_for('static', filename='js/manual_todo_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home_views.js') }}"></script>
+<script src="{{ url_for('static', filename='js/toolbox.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ctcae.js') }}"></script>
+<script src="{{ url_for('static', filename='js/help.js') }}"></script>
+{% endblock %}

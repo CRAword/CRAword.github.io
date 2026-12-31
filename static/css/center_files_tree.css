@@ -1,0 +1,292 @@
+/* 中心文件汇总 · 目录树视图 */
+
+.ft-head-right {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+.ft-head-right .ft-readonly { margin-left: 0; }
+
+.ft-views {
+    flex: none;
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--surface-muted);
+}
+.ft-view {
+    height: 26px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font: inherit;
+    font-size: .82rem;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.ft-view:hover { color: var(--text); }
+.ft-view.is-active {
+    background: var(--card);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
+}
+.ft-export[hidden] { display: none; }
+.ft-hint[hidden] { display: none; }
+
+.ft-tree {
+    position: absolute;
+    inset: 0;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+}
+.ft-tree[hidden] { display: none; }
+.ft-body.ft-tree-view .ft-canvas { visibility: hidden !important; }
+
+.ft-tree-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--glass-border);
+}
+.ft-tree-hint { font-size: .8rem; color: var(--text-3); }
+.ft-tree-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.ft-tree-actions button {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 7px;
+    background: var(--card);
+    font: inherit;
+    font-size: .8rem;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+}
+.ft-tree-actions button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.ft-tree-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 6px 18px 28px;
+}
+.ft-tree-root { font-size: .84rem; }
+
+.ft-centers {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 38px;
+    padding: 0 10px;
+    border-top: 1px solid var(--glass-border);
+    background: var(--card);
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+.ft-center-tab {
+    flex: none;
+    max-width: 240px;
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    font-size: .8rem;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+        border-color var(--t-fast) var(--ease);
+}
+.ft-center-tab:hover {
+    background: var(--hover-bg);
+    color: var(--text);
+}
+.ft-center-tab.is-active {
+    color: var(--accent);
+    font-weight: 600;
+    border-bottom-color: var(--accent);
+}
+
+.ftl-children[hidden] { display: none; }
+
+.ftl-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding-right: 8px;
+    border-radius: var(--radius-xs);
+}
+.ftl-row--root {
+    min-height: 34px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--glass-border);
+    border-radius: 0;
+}
+.ftl-row--dir { cursor: pointer; }
+.ftl-row--dir:hover { background: var(--hover-bg); }
+.ftl-row--dir:not([data-open]) { cursor: default; }
+.ftl-row--dir:not([data-open]):hover { background: none; }
+
+.ftl-caret {
+    flex: none;
+    width: 13px;
+    font-size: .68rem;
+    line-height: 1;
+    color: var(--text-3);
+    text-align: center;
+    transition: transform var(--t-fast) var(--ease);
+}
+.ftl-caret--open { transform: rotate(90deg); }
+.ftl-caret--none { visibility: hidden; }
+
+.ftl-ico {
+    flex: none;
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+}
+.ftl-ico svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ftl-ico svg.ftl-folder {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+}
+.ftl-ico svg.ftl-file {
+    fill: color-mix(in srgb, currentColor 7%, transparent);
+}
+.ftl-ico svg.ftl-file .ftl-fold {
+    fill: color-mix(in srgb, currentColor 22%, transparent);
+}
+.ftl-ico svg.ftl-file--image { color: color-mix(in srgb, var(--info-text) 55%, var(--ok)); }
+.ftl-ico svg.ftl-file--archive { color: var(--warn-text); }
+.ftl-ico svg.ftl-file--text { color: var(--text-2); }
+.ftl-ico svg.ftl-file--other { color: var(--text-3); }
+
+.ftl-ico svg.ftl-rich {
+    fill: none;
+    stroke: none;
+}
+.ftl-ico svg.ftl-rich .ftl-rich-corner {
+    fill: #fff;
+    fill-opacity: .32;
+}
+.ftl-ico svg.ftl-rich .ftl-rich-rule {
+    stroke: #fff;
+    stroke-opacity: .5;
+    stroke-width: .7;
+}
+.ftl-ico svg.ftl-rich .ftl-rich-label {
+    fill: #fff;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-weight: 700;
+}
+
+.ftl-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ftl-row--root .ftl-name {
+    font-size: .9rem;
+    font-weight: 600;
+}
+.ftl-meta {
+    flex: none;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-3);
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ftl-row--root .ftl-meta,
+.ftl-row--dir .ftl-meta {
+    font-weight: 400;
+    color: var(--text-3);
+}
+.ftl-fmt {
+    min-width: 42px;
+    text-align: right;
+}
+.ftl-size {
+    min-width: 62px;
+    text-align: right;
+}
+.ftl-time {
+    min-width: 110px;
+    text-align: right;
+}
+.ftl-note {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    cursor: pointer;
+}
+.ftl-note svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ftl-note:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.ftl-empty {
+    padding: 26px 4px;
+    color: var(--text-3);
+    font-size: .86rem;
+}
+
+@media (max-width: 1000px) {
+    .ftl-time { display: none; }
+}
+@media (max-width: 860px) {
+    .ft-tree-hint { display: none; }
+    .ft-tree-scroll { padding: 4px 10px 24px; }
+}

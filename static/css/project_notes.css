@@ -1,0 +1,198 @@
+/* 项目记事（网页版）：沿用追踪与预警大弹窗外壳，内部为左列表 + 右编辑 */
+.pn-editor-form[hidden], .pn-editor-empty[hidden], .pn-empty[hidden], .pn-list[hidden] { display: none !important; }
+.pn-modal {
+    width: min(1180px, 100%);
+    height: min(760px, 86vh);
+    max-height: none;
+}
+.pn-head {
+    justify-content: flex-start;
+    gap: 10px;
+    flex: none;
+}
+.pn-shared-tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft, rgba(59, 130, 246, .12));
+    color: var(--accent, #3b82f6);
+    font-size: .7rem;
+    line-height: 1.5;
+}
+.pn-head-meta {
+    flex: none;
+    font-size: .76rem;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+}
+.pn-head .ps-msg {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .78rem;
+}
+.pn-export-btn { margin-left: auto; }
+.pn-head .mgmt-close { flex: none; }
+.pn-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-s);
+    overflow: hidden;
+}
+.pn-side {
+    flex: 0 0 300px;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--glass-border);
+    background: rgba(148, 163, 184, .045);
+}
+.pn-side-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--glass-border);
+}
+.pn-side-head .input { flex: 1; min-width: 0; }
+.pn-count {
+    flex: none;
+    padding: 8px 12px 2px;
+    font-size: .76rem;
+    color: var(--text-3);
+}
+.pn-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px 10px;
+}
+.pn-item {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+}
+.pn-item:hover { background: var(--hover-bg, rgba(148, 163, 184, .09)); }
+.pn-item.active {
+    background: var(--accent-soft, rgba(59, 130, 246, .12));
+    border-color: var(--accent, #3b82f6);
+}
+.pn-item-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+.pn-item-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .86rem;
+    font-weight: 600;
+}
+.pn-item-dirty {
+    flex: none;
+    color: var(--accent, #3b82f6);
+    font-size: .78rem;
+}
+.pn-item-summary {
+    margin-top: 3px;
+    font-size: .76rem;
+    line-height: 1.45;
+    color: var(--text-3);
+    white-space: pre-wrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.pn-item-time {
+    margin-top: 4px;
+    font-size: .7rem;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+}
+.pn-empty {
+    padding: 28px 14px;
+    text-align: center;
+    line-height: 1.9;
+    font-size: .82rem;
+    color: var(--text-3);
+}
+.pn-empty span { font-size: .74rem; }
+.pn-editor {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+}
+.pn-editor-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    font-size: .86rem;
+    color: var(--text-3);
+}
+.pn-editor-form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px 12px;
+}
+.pn-title {
+    flex: none;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+.pn-content {
+    flex: 1;
+    min-height: 0;
+    resize: none;
+    padding: 12px;
+    line-height: 1.75;
+    font-family: inherit;
+    font-size: .88rem;
+    color: var(--text);
+}
+.pn-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+}
+.pn-updated { font-size: .76rem; color: var(--text-3); }
+.pn-delete { color: var(--danger, #dc2626); }
+.pn-delete:hover { color: var(--danger, #dc2626); }
+@media (max-width: 780px) {
+    .pn-body { flex-direction: column; }
+    .pn-side {
+        flex: 0 0 210px;
+        border-right: 0;
+        border-bottom: 1px solid var(--glass-border);
+    }
+}

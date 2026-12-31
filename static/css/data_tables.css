@@ -1,0 +1,89 @@
+/* 数据与记录汇总页（随访汇总 / AE / SAE 汇总）：轻量只读表格，替代桌面 Univer 视图 */
+.dt-page .ft-body { display: flex; flex-direction: column; overflow: hidden; }
+
+.dt-tabs {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 8px 16px 0;
+    overflow-x: auto;
+    background: var(--card);
+    border-bottom: 1px solid var(--glass-border);
+}
+.dt-tabs:empty { display: none; }
+.dt-tab {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    font: inherit;
+    font-size: .82rem;
+    color: var(--text-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 140ms ease, background 140ms ease;
+}
+.dt-tab:hover { color: var(--text); background: var(--glass-bg, rgba(148, 163, 184, .08)); }
+.dt-tab.active {
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--card);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.dt-table-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    background: var(--card);
+}
+.dt-loading {
+    padding: 48px 24px;
+    text-align: center;
+    font-size: .88rem;
+    color: var(--text-3);
+}
+.dt-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: .79rem;
+    color: var(--text);
+    background: var(--card);
+}
+.dt-table th, .dt-table td {
+    padding: 5px 8px;
+    border-right: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+.dt-table thead th {
+    position: sticky;
+    z-index: 3;
+    background: #E8EEF7;
+    color: #2F3A4A;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    line-height: 1.35;
+}
+html[data-bg="dark"] .dt-table thead th { background: #243247; color: #dbe6f5; }
+.dt-table thead tr.dt-head-row0 th { top: 0; height: 30px; }
+.dt-table thead tr.dt-head-row1 th { top: 30px; height: 32px; }
+.dt-table thead tr.dt-head-single th { top: 0; height: 32px; }
+.dt-table tbody tr:nth-child(even) td { background: rgba(148, 163, 184, .045); }
+.dt-table tbody tr:hover td { background: rgba(59, 130, 246, .06); }
+.dt-table td.dt-c { text-align: center; white-space: nowrap; }
+.dt-table td.dt-wrap { white-space: normal; line-height: 1.5; }
+.dt-table td.dt-empty { text-align: center; color: var(--text-3); padding: 28px 12px; font-size: .85rem; }
+.dt-table td.dt-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+    .dt-page .ft-hint { display: none; }
+}

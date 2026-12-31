@@ -1,0 +1,310 @@
+<!-- 项目配置弹窗内容：随访规则 / 项目资料 / AE·SAE / 提醒设置 / 发送记录 -->
+<section class="st-page" data-project="{{ project.id }}">
+    <div class="cd-tabs st-tabs" role="tablist" aria-label="项目配置">
+        <button class="cd-tab active" type="button" role="tab" aria-selected="true" data-tab="visit">随访规则</button>
+        <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="materials">项目资料</button>
+        <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="ae-sae">AE·SAE</button>
+        <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="mail">提醒设置</button>
+        <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="mail-log">发送记录</button>
+    </div>
+
+    <!-- TAB1：随访规则 -->
+    <div class="cd-tab-panel st-panel active" data-panel="visit">
+        <div class="vr-page" data-project="{{ project.id }}">
+            <div class="vr-layout">
+                <aside class="vr-groups">
+                    <h3 class="st-group-title">方案分组</h3>
+                    <div class="vr-mode" role="radiogroup" aria-label="组别规则">
+                        <label class="vr-mode-opt"><input type="radio" name="vr-group-mode" value="same" checked><span>组别规则相同</span></label>
+                        <label class="vr-mode-opt"><input type="radio" name="vr-group-mode" value="different"><span>组别规则不同</span></label>
+                    </div>
+                    <div class="vr-group-list" id="grp-list"></div>
+                    <button class="vr-gadd" id="grp-add" type="button">新增组别</button>
+                    <span class="form-msg" id="grp-msg"></span>
+                    <div class="st-desc" id="grp-hint"></div>
+                </aside>
+
+                <div class="vr-rsets">
+                    <div class="vr-rsets-row">
+                        <div class="vr-rsets-tabs" id="vr-rsets-tabs" role="tablist" aria-label="规则集"></div>
+                        <button class="btn btn-outline btn-sm" id="rs-add" type="button">新增规则集</button>
+                    </div>
+
+                    <div class="cd-toolbar vr-rtoolbar">
+                        <span class="cd-count" id="vr-count"></span>
+                        <span class="vr-bindchips" id="vr-bindchips"></span>
+                        <div class="bar-actions">
+                            <button class="btn btn-outline btn-sm" id="ep-add" type="button">新增终点随访</button>
+                            <button class="btn btn-primary btn-sm" id="vr-add" type="button">新增随访规则</button>
+                        </div>
+                    </div>
+                    <div class="cd-table-scroll">
+                        <table class="cd-table vr-table">
+                            <colgroup>
+                                <col style="width:4rem"><col style="width:11rem">
+                                <col style="width:12rem"><col style="width:16rem">
+                                <col style="width:8rem"><col style="width:10rem">
+                            </colgroup>
+                            <thead>
+                                <tr><th>序号</th><th>窗期名称</th><th>窗期</th>
+                                    <th>随访内容</th><th>标记</th><th class="cd-act-col">操作</th></tr>
+                            </thead>
+                            <tbody id="vr-list"></tbody>
+                        </table>
+                    </div>
+                    <div class="cd-hint">窗期=基线后n天±窗口偏移</div>
+                    <div class="empty-state" id="vr-empty" hidden>
+                        <div class="empty-title">暂无随访规则</div>
+                        <div class="empty-sub">点击「新增随访规则」创建访视计划，如 V1（0 天）、V2（28 天）……</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 项目资料：项目层统一维护全项目资料和各中心资料 -->
+    <div class="cd-tab-panel st-panel" data-panel="materials">
+        <div class="pm-page" id="pm-page" data-project="{{ project.id }}">
+            <div class="cd-toolbar">
+                <input type="search" class="input input-sm cd-search" id="pm-search"
+                       placeholder="搜索标题或正文" autocomplete="off" aria-label="搜索项目资料">
+                <span class="cd-count" id="pm-count"></span>
+                <button class="btn btn-primary btn-sm bar-end" id="pm-add" type="button">新增资料</button>
+            </div>
+            <span class="form-msg" id="pm-msg" role="status"></span>
+            <div class="pm-list" id="pm-list"></div>
+            <div class="empty-state" id="pm-empty" hidden>
+                <div class="empty-title">暂无项目资料</div>
+                <div class="empty-sub">点击「新增资料」记录全项目或中心工作资料</div>
+            </div>
+            <select id="pm-center-source" hidden aria-hidden="true" tabindex="-1">
+                <option value="">全项目</option>
+                {% for c in centers.active + centers.archived %}
+                <option value="{{ c.id }}">{{ c.center_no }}中心｜{{ c.center_name }}{% if c.archived_at %}（已归档）{% endif %}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- TAB2：AE·SAE（AE 严重程度/关系、SAE 分类/关系四组词表 + 上报时限；增删改即时保存） -->
+    <div class="cd-tab-panel st-panel" data-panel="ae-sae">
+        <div class="as-page" id="ae-sae-panel" data-project="{{ project.id }}">
+            <div class="as-layout">
+                <div class="as-col">
+                    <div class="as-col-head">
+                        <h3 class="as-col-title">AE 设置配置</h3>
+                    </div>
+                    <section class="as-card" data-list="severity">
+                        <div class="as-card-head">
+                            <span class="as-card-title">严重程度配置</span>
+                            <span class="as-card-desc">AE 表单「严重程度」下拉选项</span>
+                        </div>
+                        <div class="as-rows"></div>
+                        <button class="as-add" type="button">新增选项</button>
+                    </section>
+                    <section class="as-card" data-list="ae_relation">
+                        <div class="as-card-head">
+                            <span class="as-card-title">与试验关系配置</span>
+                            <span class="as-card-desc">AE 表单「与试验关系」下拉选项</span>
+                        </div>
+                        <div class="as-rows"></div>
+                        <button class="as-add" type="button">新增选项</button>
+                    </section>
+                </div>
+
+                <div class="as-col">
+                    <div class="as-col-head">
+                        <h3 class="as-col-title">SAE 设置配置</h3>
+                        <div class="as-deadline">
+                            <span class="as-deadline-label">SAE 上报时限</span>
+                            <input class="input input-sm" id="as-deadline" type="number" min="1" max="999" step="1">
+                            <span class="as-deadline-unit">小时内上报</span>
+                        </div>
+                    </div>
+                    <section class="as-card" data-list="sae_categories">
+                        <div class="as-card-head">
+                            <span class="as-card-title">严重不良事件分类配置</span>
+                            <span class="as-card-desc">SAE 表单的分类勾选项</span>
+                        </div>
+                        <div class="as-rows"></div>
+                        <button class="as-add" type="button">新增选项</button>
+                    </section>
+                    <section class="as-card" data-list="sae_relation">
+                        <div class="as-card-head">
+                            <span class="as-card-title">与试验关系配置</span>
+                            <span class="as-card-desc">SAE 表单「与试验关系」下拉选项</span>
+                        </div>
+                        <div class="as-rows"></div>
+                        <button class="as-add" type="button">新增选项</button>
+                    </section>
+                </div>
+            </div>
+            <div class="form-foot">
+                <span class="st-desc">选项增删改即时保存；判断依据在表单中选中后以灰字显示</span>
+                <span class="form-msg" id="as-msg"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB3：提醒设置（提醒规则 + 发送设置） -->
+    <div class="cd-tab-panel st-panel" data-panel="mail">
+        <div class="st-mail" id="mail-drawer" data-project="{{ project.id }}">
+            <div class="st-group">
+                <h3 class="st-group-title">提醒分类</h3>
+                <div class="st-card">
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-visit" type="checkbox"{% if notify_defaults.visit %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">待随访</span>
+                            <span class="nr-desc">入窗后未随访每日提醒，超窗持续；终点待完成同样提醒</span>
+                        </div>
+                        <span class="nr-note">每日</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-ethics" type="checkbox"{% if notify_defaults.ethics %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">年审</span>
+                            <span class="nr-desc">到期日前 N 天开始提醒</span>
+                        </div>
+                        <input class="input input-sm nr-input" id="nr-ethics-lead" type="number" min="0" max="365" step="1">
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-ae" type="checkbox"{% if notify_defaults.ae %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">AE未记录</span>
+                            <span class="nr-desc">AE 事件链最新版本仍未记录时每日提醒</span>
+                        </div>
+                        <span class="nr-note">每日</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-custom" type="checkbox"{% if notify_defaults.custom %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">自定义追踪</span>
+                            <span class="nr-desc">到期日前 N 天开始提醒</span>
+                        </div>
+                        <input class="input input-sm nr-input" id="nr-custom-lead" type="number" min="0" max="365" step="1">
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-gcp" type="checkbox"{% if notify_defaults.gcp %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">GCP到期提醒</span>
+                            <span class="nr-desc">到期日前 N 天开始提醒</span>
+                        </div>
+                        <input class="input input-sm nr-input" id="nr-gcp-lead" type="number" min="0" max="365" step="1">
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-equipment" type="checkbox"{% if notify_defaults.equipment %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">仪器设备到期提醒</span>
+                            <span class="nr-desc">到期日前 N 天开始提醒</span>
+                        </div>
+                        <input class="input input-sm nr-input" id="nr-equipment-lead" type="number" min="0" max="365" step="1">
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-device" type="checkbox"{% if notify_defaults.device %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">器械/药物有效期到期提醒</span>
+                            <span class="nr-desc">按库存流水各自的提醒天数</span>
+                        </div>
+                        <span class="nr-note">流水天数</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-manual" type="checkbox"{% if notify_defaults.manual %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">自设待办</span>
+                            <span class="nr-desc">到期日起每日提醒，完成即止</span>
+                        </div>
+                        <span class="nr-note">每日</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-monitoring" type="checkbox"{% if notify_defaults.monitoring %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">监查计划</span>
+                            <span class="nr-desc">到达监查日当日提醒，超期持续</span>
+                        </div>
+                        <span class="nr-note">持续</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-monitor_todo" type="checkbox"{% if notify_defaults.monitor_todo %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">监查待办</span>
+                            <span class="nr-desc">监查记录表待办未全部完成时每日提醒</span>
+                        </div>
+                        <span class="nr-note">每日</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-payment" type="checkbox"{% if notify_defaults.payment %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">付款计划</span>
+                            <span class="nr-desc">达到付款条件后持续提醒</span>
+                        </div>
+                        <span class="nr-note">持续</span>
+                    </div>
+                    <div class="nr-row">
+                        <input class="nr-check" id="nr-on-inventory" type="checkbox"{% if notify_defaults.inventory %} checked{% endif %}>
+                        <div class="nr-label">
+                            <span class="nr-name">库存记录</span>
+                            <span class="nr-desc">随当日提醒邮件附上各中心剩余库存，按流水分组</span>
+                        </div>
+                        <span class="nr-note">随信</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-group">
+                <h3 class="st-group-title">发送设置</h3>
+                <div class="st-card">
+                    <div class="nr-row">
+                        <div class="nr-label">
+                            <span class="nr-name">自动扫描</span>
+                            <span class="nr-desc">每日到点自动扫描本项目并发送</span>
+                        </div>
+                        <input class="input input-sm nr-input" id="nr-scan-time" type="time" value="10:00">
+                    </div>
+                </div>
+                <p class="st-desc">本项目当日全部事项汇总为一封邮件；未处理的事项每天出现，不需要时关闭对应规则。发件邮箱与收件邮箱均在首页「设置」中配置，全部项目共用。</p>
+            </div>
+
+            <div class="form-foot">
+                <span class="form-msg" id="nr-msg"></span>
+                <div class="form-foot-btns">
+                    <button type="button" class="btn btn-ghost btn-sm" id="nr-scan-btn" title="与每日自动扫描同一引擎，仅扫描本项目">手动发送</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="nr-save-btn">保存规则</button>
+                </div>
+            </div>
+
+            <div class="nr-scan" id="nr-scan-result" hidden></div>
+        </div>
+    </div>
+
+    <!-- TAB4：发送记录（历史发送记录只读列表；手动发送 / 清空记录沿用原邮件记录功能） -->
+    <div class="cd-tab-panel st-panel" data-panel="mail-log">
+        <section class="em-page st-log" data-project="{{ project.id }}">
+            <div class="pf-toolbar-extra">
+                <span class="cd-count" id="em-count"></span>
+                <span class="em-toolbar-right">
+                    <span class="form-msg" id="em-msg"></span>
+                    <button class="btn btn-ghost btn-sm" id="em-rescan" type="button" title="与每日自动扫描同一引擎，仅扫描本项目">手动发送</button>
+                    <span class="bar-danger" id="em-clear-group" hidden>
+                        <button class="btn btn-ghost btn-sm" id="em-clear" type="button" hidden title="清空本项目全部发送与扫描记录（不可恢复）；清空后再次扫描命中将按规则重新发送">清空记录</button>
+                    </span>
+                </span>
+            </div>
+            <div class="cd-table-scroll">
+                <table class="cd-table em-table">
+                    <colgroup>
+                        <col style="width:15%"><col style="width:11%"><col style="width:47%"><col style="width:27%">
+                    </colgroup>
+                    <thead>
+                        <tr><th>发送时间</th><th>类型</th><th>事项</th><th>收件人</th></tr>
+                    </thead>
+                    <tbody id="em-list"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="em-empty" hidden>
+                <div class="empty-title">暂无发送记录</div>
+                <div class="empty-sub">在首页「设置」的收件箱配置中添加收件邮箱，再点击「手动发送」，命中后即在此记录</div>
+            </div>
+        </section>
+    </div>
+</section>

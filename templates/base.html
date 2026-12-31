@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-fs="normal" data-bg="default">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CRA 工作台{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261231">
+    <link rel="stylesheet" href="/static/css/project_notes.css">
+    <script>
+        /* 尽早应用界面偏好，避免闪烁 */
+        (function () {
+            try {
+                var p = JSON.parse(localStorage.getItem('cra_ui_prefs') || '{}');
+                if (p.fs) document.documentElement.setAttribute('data-fs', p.fs);
+                if (p.bg) document.documentElement.setAttribute('data-bg', p.bg);
+            } catch (e) { /* 忽略损坏的本地配置 */ }
+        })();
+    </script>
+    {% block head %}{% endblock %}
+</head>
+<body>
+{% block content %}{% endblock %}
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+<script src="{{ url_for('static', filename='js/expense_form.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,58 @@
+{# 追踪与预警弹窗：项目层显示全项目（含「中心」列），中心层仅本中心（无中心列） #}
+<div class="cm-modal-mask mgmt-mask" id="{% if tracking_center %}co-{% endif %}mgmt-tracking-mask" hidden>
+    <div class="cm-modal mgmt-modal">
+        <div class="cm-modal-head">
+            <span class="cm-modal-title">追踪与预警</span>
+            <button type="button" class="icon-btn mgmt-close" title="关闭">✕</button>
+        </div>
+        <div class="mgmt-page trk-page {% if tracking_center %}trk-center-page{% else %}trk-project-page{% endif %}"
+             data-project="{{ project.id }}"{% if tracking_center %} data-center="{{ tracking_center.id }}"{% endif %}>
+            <div class="cd-toolbar">
+                <span class="cd-count" id="trk-count"></span>
+                <select class="input input-sm trk-kind-filter" id="trk-kind-filter" aria-label="按类型筛选">
+                    <option value="">全部类型</option>
+                </select>
+                <div class="trk-add-cards bar-actions">
+                    <button class="btn btn-primary btn-sm trk-add-card" data-kind="ethics">年审</button>
+                    <button class="btn btn-primary btn-sm trk-add-card" data-kind="equipment">仪器</button>
+                    <button class="btn btn-primary btn-sm trk-add-card" data-kind="custom">追踪</button>
+                </div>
+            </div>
+            <div class="cd-table-scroll">
+            <table class="cd-table trk-merge-table{% if not tracking_center %} trk-merge-table--project{% endif %}">
+                <colgroup>
+                    {% if tracking_center %}
+                    <col style="width:9%">
+                    <col style="width:46%">
+                    <col style="width:16%">
+                    <col style="width:11%">
+                    <col style="width:18%">
+                    {% else %}
+                    <col style="width:8%">
+                    <col style="width:34%">
+                    <col style="width:16%">
+                    <col style="width:12%">
+                    <col style="width:10%">
+                    <col style="width:20%">
+                    {% endif %}
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th class="trk-type-cell">类型</th>
+                        <th class="trk-name-cell">名称</th>
+                        {% if not tracking_center %}<th class="trk-center-cell">中心</th>{% endif %}
+                        <th class="trk-due-cell">到期日</th>
+                        <th class="trk-rem-cell">提醒日</th>
+                        <th class="trk-op-col">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="trk-list"></tbody>
+            </table>
+            </div>
+            <div class="empty-state" id="trk-empty" hidden>
+                <div class="empty-title">暂无追踪与预警记录</div>
+                <div class="empty-sub">点击上方「年审 / 仪器 / 追踪」录入</div>
+            </div>
+        </div>
+    </div>
+</div>

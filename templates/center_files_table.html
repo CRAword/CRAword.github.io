@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}中心文件汇总 · {{ project.short_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='univer/followup-table.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/followup_univer.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/center_files_tree.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ft-overlay" id="ftOverlay">
+    <div class="ft-head">
+        <nav class="ft-crumb">
+            <a class="ft-crumb-back" id="ftBack" href="{{ url_for('project_page', pid=project.id, section='subjects') }}" title="返回项目">{{ project.short_name }}</a>
+            {% if nav_center %}
+            <span class="ft-crumb-sep">›</span>
+            <a class="ft-crumb-back" href="{{ url_for('center_page', pid=project.id, cid=nav_center['id']) }}" title="返回中心概览" data-center-id="{{ nav_center['id'] }}" data-center-fmt="no-center-name">{{ nav_center['center_no'] }}中心{% if nav_center['center_name'] %} · {{ nav_center['center_name'] }}{% endif %}</a>
+            {% endif %}
+            <span class="ft-crumb-sep">›</span>
+            <span class="ft-crumb-cur">中心文件汇总</span>
+        </nav>
+        <span class="ft-meta" id="ftMeta"></span>
+        <span class="ps-msg" id="ftMsg"></span>
+        <div class="ft-head-right">
+            <div class="ft-views" role="tablist" aria-label="视图">
+                <button class="ft-view is-active" type="button" role="tab" aria-selected="true" data-view="tree">目录树</button>
+                <button class="ft-view" type="button" role="tab" aria-selected="false" data-view="table">表格</button>
+            </div>
+            <span class="ft-readonly">只读</span>
+            <span class="ft-hint">修改不保存，导出以服务端数据为准</span>
+            <button class="ft-export" id="ftExport" type="button" disabled>导出本表</button>
+        </div>
+    </div>
+    <div class="ft-body">
+        <div class="ft-canvas" id="followupTable" data-project="{{ project.id }}" data-src="/api/projects/{{ project.id }}/center-files-table" data-footer="off"{% if nav_center %} data-center="{{ nav_center['id'] }}"{% endif %}></div>
+        <div class="ft-empty" id="ftEmpty">正在加载表格…</div>
+        <div class="ft-tree" id="ftTree" data-src="/api/projects/{{ project.id }}/center-files-tree" data-name="{{ project.short_name }}"{% if nav_center %} data-center="{{ nav_center['id'] }}"{% endif %}>
+            <div class="ft-tree-bar">
+                <span class="ft-tree-hint">文件夹右侧：本层文件数 · 含子级总数</span>
+                <div class="ft-tree-actions">
+                    <button type="button" data-tree-act="expand">全部展开</button>
+                    <button type="button" data-tree-act="collapse">全部收起</button>
+                    <button type="button" data-tree-act="copy">复制 Markdown</button>
+                    <button type="button" data-tree-act="download">下载 .md</button>
+                </div>
+            </div>
+            <div class="ft-tree-scroll">
+                <div class="ft-tree-root" id="ftTreeRoot">正在加载目录…</div>
+            </div>
+        </div>
+    </div>
+    <div class="ft-centers" id="ftCenters" role="tablist" aria-label="中心">
+        {% for c in center_tabs %}
+        <button class="ft-center-tab{% if nav_center and c.id == nav_center['id'] %} is-active{% endif %}" type="button" role="tab" aria-selected="{{ 'true' if nav_center and c.id == nav_center['id'] else 'false' }}" data-center-id="{{ c.id }}">{{ c.label }}</button>
+        {% endfor %}
+    </div>
+</div>
+<button id="ftCard" type="button" hidden></button>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/center_files_tree.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='univer/followup-table.js') }}"></script>
+<script type="module">
+document.getElementById('ftCard').click();
+</script>
+{% endblock %}

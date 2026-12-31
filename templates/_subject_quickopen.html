@@ -1,0 +1,18 @@
+{# 顶栏双速查：档案与资料各占一半，分别检索、独立展示 #}
+<div class="crumb-quick-group">
+    <div class="crumb-quick" data-project="{{ project.id }}">
+        <input type="text" class="input input-sm crumb-quick-input" id="sq-input"
+               placeholder="档案速查" autocomplete="off"
+               aria-label="档案速查" aria-expanded="false" aria-controls="sq-menu"
+               title="筛选号 / 随机号 / 姓名">
+        <div class="crumb-quick-menu" id="sq-menu" hidden></div>
+    </div>
+    <div class="crumb-quick crumb-material-quick" data-materials-open data-project="{{ project.id }}"
+         {% if center %}data-center="{{ center.id }}"{% endif %}>
+        <input type="text" class="input input-sm crumb-quick-input" id="pm-quick-input"
+               placeholder="资料速查" autocomplete="off"
+               aria-label="资料速查" aria-expanded="false" aria-controls="pm-menu"
+               title="标题 / 正文 · {% if center %}检索全项目和本中心资料{% else %}检索全项目和各中心资料{% endif %}">
+        <div class="crumb-quick-menu pm-quick-menu" id="pm-menu" hidden></div>
+    </div>
+</div>

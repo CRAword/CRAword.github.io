@@ -1,0 +1,580 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.short_name }} · {{ center.center_no }} {{ center.center_name }}{% endblock %}
+
+{% block content %}
+{# 当前中心页面高亮 key（由各路由传入的页面 flag 推导）+ 页面名（查表，避免长三元嵌套） #}
+{% set cw_active = 'subjects' if subjects_page else ('screen_fail' if screen_fail_page else ('monitoring' if monitoring_page else ('files' if files_page else ('devices' if devices_page else ('drugs' if drugs_page else ('expenses' if expenses_page else ('info' if info_page else 'overview'))))))) %}
+{% set cw_title = page_title %}
+<!-- 全宽顶部行：面包屑 + 中心概况摘要，横跨整个页面 -->
+<div class="project-crumb-bar project-crumb-bar--center">
+    <nav class="crumb">
+        <a href="/">工作台首页</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/subjects">{{ project.short_name }}</a>
+        <span class="crumb-sep">›</span>
+        {% if cw_active == 'overview' %}
+        <span class="crumb-cur" data-center-id="{{ center.id }}" data-center-fmt="no-center-name">{{ center.center_no }}中心{% if center.center_name %} · {{ center.center_name }}{% endif %}</span>
+        {% else %}
+        <a href="/project/{{ project.id }}/centers/{{ center.id }}" data-center-id="{{ center.id }}" data-center-fmt="no-center-name">{{ center.center_no }}中心{% if center.center_name %} · {{ center.center_name }}{% endif %}</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">{{ cw_title }}</span>
+        {% endif %}
+    </nav>
+    {% if center.archived_at %}<span class="center-archived-badge">已归档 · 只读</span>{% endif %}
+    {% if cw_active == 'overview' %}
+    <span class="cw-meta">计划 <b>{{ center.planned if center.planned is not none else '—' }}</b> 例 · 入组 <b id="cw-enr">{{ center.actual_enrolled or 0 }}{% if center.planned %}/{{ center.planned }}{% endif %}</b><span class="cw-pct" id="cw-enr-pct">{% if center.planned %}（{{ ((center.actual_enrolled or 0) * 100 / center.planned) | round | int }}%）{% endif %}</span> · 终点 <b id="cw-ep">—</b> · 出组 <b id="cw-exit">—</b> · SAE <b id="cw-sae">{{ center.sae_count }}</b> 例 · 启动 <b>{{ center.start_date or '—' }}</b></span>
+    {% endif %}
+    {% include '_subject_quickopen.html' %}
+</div>
+
+<div class="project-shell{% if cw_active == 'overview' %} co-shell{% endif %}" id="cw-root"{% if center.archived_at %} data-center-archived="1"{% endif %}>
+    <div class="project-scroll">
+    {% if cw_active == 'overview' %}
+    <!-- 左栏：中心功能导航——模块入口（新增入口在受试者档案卡工具栏） -->
+    <aside class="co-nav">
+        <div class="co-nav-mon">
+            <a class="co-mon" href="/project/{{ project.id }}/centers/{{ center.id }}/monitoring" title="进入监查记录">
+                <div class="co-mon-row"><span>下次监查</span><b id="co-mon-next">—</b></div>
+                <div class="co-mon-row co-mon-sub"><b id="co-mon-status"></b></div>
+            </a>
+        </div>
+        <div class="co-nav-head">
+            <span class="co-nav-title">中心功能</span>
+        </div>
+        <div class="nw-modules nw-modules--fill" id="cw-modules">
+            <a class="nw-mod {{ 'active' if cw_active == 'info' }}" href="/project/{{ project.id }}/centers/{{ center.id }}/info" title="基本信息（研究者 / 机构伦理 / 挂载）">
+                <span class="ico">{{ icon('info') }}</span>
+                <span class="lbl">基本信息</span>
+            </a>
+            <a class="nw-mod {{ 'active' if cw_active == 'files' }}" href="/project/{{ project.id }}/centers/{{ center.id }}/files" title="中心文件">
+                <span class="ico">{{ icon('files') }}</span>
+                <span class="lbl">中心文件</span>
+            </a>
+            {% if project.supply_mode != 'drug' %}
+            <a class="nw-mod {{ 'active' if cw_active == 'devices' }}" href="/project/{{ project.id }}/centers/{{ center.id }}/devices" title="器械管理">
+                <span class="ico">{{ icon('device') }}</span>
+                <span class="lbl">器械管理</span>
+            </a>
+            {% endif %}
+            {% if project.supply_mode == 'drug' %}
+            <a class="nw-mod {{ 'active' if cw_active == 'drugs' }}" href="/project/{{ project.id }}/centers/{{ center.id }}/drugs" title="药物管理">
+                <span class="ico">{{ icon('drugs') }}</span>
+                <span class="lbl">药物管理</span>
+            </a>
+            {% endif %}
+            <a class="nw-mod {{ 'active' if cw_active == 'expenses' }}" href="/project/{{ project.id }}/centers/{{ center.id }}/expenses" title="费用记录">
+                <span class="ico">{{ icon('expense') }}</span>
+                <span class="lbl">费用记录</span>
+            </a>
+        </div>
+        <!-- 左栏：追踪与预警 / 项目记事独立成条，下方是本中心可用的项目汇总入口 -->
+        <div class="co-solo">
+            <button type="button" class="nw-solo-link" id="co-mgmt-tracking" title="本中心的追踪与预警">
+                <span class="ico">{{ icon('tracking') }}</span>
+                <span class="lbl">追踪与预警</span>
+            </button>
+            <button type="button" class="nw-solo-link" id="co-note-open" data-notes-open title="项目记事（全项目共享的文本记事）">
+                <span class="ico">{{ icon('info') }}</span>
+                <span class="lbl">项目记事</span>
+                <span class="cnt" id="co-cnt-notes"></span>
+            </button>
+        </div>
+        <div class="co-data">
+            <div class="nw-left-sec-title">数据导出</div>
+            <div class="nw-left-grid">
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/followup?center={{ center.id }}" title="点击直接导出随访汇总 Excel（全项目，自动生成）">
+                    <span class="ico">{{ icon('subjects') }}</span>
+                    <span class="lbl">随访汇总</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/sae?center={{ center.id }}" title="点击直接导出 AE / SAE 汇总 Excel（全项目，自动生成）">
+                    <span class="ico">{{ icon('sae') }}</span>
+                    <span class="lbl">AE与SAE</span>
+                </a>
+                <a class="nw-left-link" href="/api/projects/{{ project.id }}/monitoring/export?center={{ center.id }}" title="点击直接导出本中心监查记录 Excel（自动生成）">
+                    <span class="ico">{{ icon('monitoring') }}</span>
+                    <span class="lbl">监查记录</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/subject-summary?center={{ center.id }}" title="受试者汇总（全项目，自动生成）">
+                    <span class="ico">{{ icon('subjects') }}</span>
+                    <span class="lbl">筛选入选</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/center-files?center={{ center.id }}" title="中心文件汇总（全项目，默认打开本中心）">
+                    <span class="ico">{{ icon('files') }}</span>
+                    <span class="lbl">文件汇总</span>
+                </a>
+            </div>
+        </div>
+        <!-- 左栏底：流转台账 + 中心配置 / 回收站 -->
+        <div class="co-nav-foot">
+            <a class="co-foot-link" href="/project/{{ project.id }}/centers/{{ center.id }}/data/supply" title="点击直接导出本中心{{ '药物' if project.supply_mode == 'drug' else '器械' }}流转台账 Excel（自动生成）">
+                <span class="ico">{{ icon('drugs' if project.supply_mode == 'drug' else 'device') }}</span><span class="lbl">流转台账</span>
+            </a>
+            <button type="button" class="co-foot-link" id="co-settings" title="监查计划 / 付款计划">
+                <span class="ico">{{ icon('settings_gear') }}</span><span class="lbl">中心配置</span>
+            </button>
+            <a class="co-foot-link" href="/project/{{ project.id }}/recycle" data-rail-sheet="recycle" title="删除的数据先到这里">
+                <span class="ico">{{ icon('trash_simple') }}</span><span class="lbl">回收站</span>
+            </a>
+        </div>
+    </aside>
+    {% endif %}
+    <!-- 主体区：fill 模式——白框铺满视口剩余高度，tab 表区框内滚动 -->
+    <main class="project-main project-main--fill">
+        {% if center.archived_at %}
+        <div class="center-archive-notice">中心已归档，历史数据只读；如需修改，请先在中心列表恢复为进行中。</div>
+        {% endif %}
+        {% if subjects_page %}
+        <!-- 受试者档案 · 中心层级：与项目层同一张档案列表，锁定本中心（项目管理入口留在项目层） -->
+        {% set archive_center = center %}{% include "_subject_archive.html" %}
+        {% elif screen_fail_page %}
+        <!-- 筛选失败 · 中心层级：本中心的筛败记录（中心列隐去，新增自动归属本中心） -->
+        <section class="centers-page sf-page" data-project="{{ project.id }}" data-center="{{ center.id }}">
+            <div class="cd-toolbar">
+                <input type="text" class="input input-sm sf-filter-input" id="sf-search" placeholder="搜索筛选号">
+                <span class="cd-count" id="sf-count"></span>
+                <button class="btn btn-primary btn-sm bar-end" id="sf-add">新增筛败记录</button>
+            </div>
+            <div class="cd-table-scroll">
+                <table class="cd-table sf-table">
+                    <colgroup>
+                        <col style="width:14rem"><col style="width:8rem">
+                        <col style="width:10rem"><col style="width:10rem"><col style="width:15rem">
+                        <col style="width:13rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>筛选号</th><th>姓名</th>
+                            <th>知情日期</th><th>筛败日期</th><th>筛败原因</th><th class="cd-act-col">操作</th></tr>
+                    </thead>
+                    <tbody id="sf-list"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="sf-empty" hidden>
+                <div class="empty-title">本中心暂无筛选失败记录</div>
+                <div class="empty-sub">新增受试者时筛选结果选「筛败」会自动进入此列表</div>
+            </div>
+        </section>
+        {% elif monitoring_page %}
+        <!-- 监查 · 中心层级：该中心的监查记录列表（统计列位于本工具栏） -->
+        <section class="centers-page mn-center-page" data-center="{{ center.id }}" data-project="{{ project.id }}">
+            <div class="cd-toolbar">
+                <div class="mn-center-stats" id="mn-center-stats"></div>
+                <div class="bar-actions">
+                    <button class="btn btn-primary btn-sm" id="mn-log-add">新增监查记录</button>
+                </div>
+            </div>
+            <div class="cd-table-scroll">
+            <table class="cd-table mn-logs-table">
+                <colgroup>
+                    <col style="width:3.5rem">
+                    <col style="width:6rem">
+                    <col style="width:6.5rem">
+                    <col style="width:12.5rem">
+                    <col style="width:10rem">
+                    <col style="width:10rem">
+                    <col style="width:10rem">
+                    <col style="width:12rem">
+                    <col style="width:8.5rem">
+                </colgroup>
+                <thead>
+                    <tr><th>序号</th><th>访视类型</th><th>访视方式</th><th>监查日期</th>
+                        <th>确认信</th><th>完成报告</th><th>随访信</th>
+                        <th>监查详情</th><th class="cd-act-col">操作</th></tr>
+                </thead>
+                <tbody id="mn-logs-list"></tbody>
+            </table>
+            </div>
+            <div class="empty-state" id="mn-center-empty" hidden>
+                <div class="empty-title">暂无监查记录</div>
+                <div class="empty-sub">点击右上角「新增监查记录」新建一次监查</div>
+            </div>
+        </section>
+        {% elif devices_page %}
+        <!-- 器械/药物 · 中心层级：自定义流水 TAB + 库存浏览（结构与中心内部页一致） -->
+        <section class="centers-page dv-detail-page" data-center="{{ center.id }}" data-project="{{ project.id }}">
+            <div class="center-detail card">
+                <!-- 流水 TAB（动态生成：流水1｜流水2｜…｜＋｜库存浏览） -->
+                <div class="cd-tabs dv-tabs" id="dv-tabs" role="tablist"></div>
+                <div id="dv-panels"></div>
+            </div>
+        </section>
+        {% elif drugs_page %}
+        <!-- 药物管理 · 中心层级：药品流水 TAB（批次 → 发药 → 返还处置 → 散片）+ 库存浏览 -->
+        <section class="centers-page dr-detail-page" data-center="{{ center.id }}" data-project="{{ project.id }}">
+            <div class="center-detail card">
+                <!-- 药品流水 TAB（动态生成：药品1｜药品2｜…｜＋｜库存浏览） -->
+                <div class="cd-tabs dr-tabs" id="dr-tabs" role="tablist"></div>
+                <div id="dr-panels"></div>
+            </div>
+        </section>
+        {% elif expenses_page %}
+        <!-- 费用 · 中心层级：该中心的费用记录（合同款/伦理审查/其他费用） -->
+        <section class="centers-page exp-center-page" data-center="{{ center.id }}" data-project="{{ project.id }}">
+            <div class="cd-toolbar">
+                <button class="btn btn-primary btn-sm bar-end" id="exp-add">新增费用</button>
+            </div>
+            <!-- 合同款 -->
+            <div class="exp-section">
+                <div class="exp-section-head">合同款</div>
+                <div class="cd-table-scroll">
+                <table class="cd-table exp-table">
+                    <colgroup>
+                        <col style="width:16%"><col style="width:22%"><col style="width:15%">
+                        <col style="width:12%"><col><col style="width:7rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>付款日期</th><th>付款内容</th><th>付款金额</th>
+                            <th>OA号</th><th>备注</th><th class="cd-act-col">操作</th></tr>
+                    </thead>
+                    <tbody id="exp-list-contract"></tbody>
+                </table>
+                </div>
+                <div class="empty-state exp-empty" id="exp-empty-contract" hidden>
+                    <div class="empty-title">暂无合同款记录</div>
+                </div>
+            </div>
+            <!-- 伦理审查 -->
+            <div class="exp-section">
+                <div class="exp-section-head">伦理审查</div>
+                <div class="cd-table-scroll">
+                <table class="cd-table exp-table">
+                    <colgroup>
+                        <col style="width:16%"><col style="width:22%"><col style="width:15%">
+                        <col style="width:12%"><col><col style="width:7rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>付款日期</th><th>付款内容</th><th>付款金额</th>
+                            <th>OA号</th><th>备注</th><th class="cd-act-col">操作</th></tr>
+                    </thead>
+                    <tbody id="exp-list-ethics"></tbody>
+                </table>
+                </div>
+                <div class="empty-state exp-empty" id="exp-empty-ethics" hidden>
+                    <div class="empty-title">暂无伦理审查费用</div>
+                </div>
+            </div>
+            <!-- 其他费用 -->
+            <div class="exp-section">
+                <div class="exp-section-head">其他费用</div>
+                <div class="cd-table-scroll">
+                <table class="cd-table exp-table">
+                    <colgroup>
+                        <col style="width:16%"><col style="width:22%"><col style="width:15%">
+                        <col style="width:12%"><col><col style="width:7rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>付款日期</th><th>付款内容</th><th>付款金额</th>
+                            <th>OA号</th><th>备注</th><th class="cd-act-col">操作</th></tr>
+                    </thead>
+                    <tbody id="exp-list-other"></tbody>
+                </table>
+                </div>
+                <div class="empty-state exp-empty" id="exp-empty-other" hidden>
+                    <div class="empty-title">暂无其他费用</div>
+                </div>
+            </div>
+        </section>
+        {% elif files_page %}
+        <!-- 中心文件 · 中心层级：绑定本地目录，左目录树 + 右文件列表（文件不复制进应用） -->
+        <section class="centers-page pf-page" data-project="{{ project.id }}" data-center="{{ center.id }}">
+            <div class="pf-filter-bar" id="pf-filter-bar">
+                <div class="pf-filter-actions">
+                    <div class="pf-root-chip" id="pf-root-chip">
+                        <button type="button" class="pf-root-btn" id="pf-root-btn" title="回到根目录">
+                            {{ icon('files', 'pf-root-ico') }}
+                            <span class="pf-root-name" id="pf-root-name">未绑定目录</span>
+                        </button>
+                        <button type="button" class="pf-root-change" id="pf-root-change" title="更换或解绑目录">更换 / 解绑</button>
+                    </div>
+                    <input type="text" class="input input-sm" id="pf-search" placeholder="搜索当前文件夹……">
+                    <span class="cd-count" id="pf-count"></span>
+                    <span class="form-msg pf-msg" id="pf-msg"></span>
+                </div>
+                <div class="bar-actions" id="pf-actions" hidden>
+                    <button class="btn btn-ghost btn-sm" id="pf-mkdir">新建文件夹</button>
+                </div>
+            </div>
+            <div class="pf-body">
+                <aside class="pf-tree" id="pf-tree" hidden></aside>
+                <div class="pf-main">
+                    <nav class="pf-crumbs" id="pf-crumbs" hidden></nav>
+                    <div class="cd-table-scroll" id="pf-table-scroll" hidden>
+                        <table class="cd-table pf-table">
+                            <colgroup>
+                                <col data-col="name"><col data-col="format" style="width:5.5rem">
+                                <col data-col="size" style="width:6rem"><col data-col="mtime" style="width:9rem">
+                                <col data-col="note" style="width:13rem"><col data-col="actions" style="width:8.5rem">
+                                <col class="pf-fill-col" style="width:0">
+                            </colgroup>
+                            <thead>
+                                <tr><th data-col="name" data-sort="name">名称</th>
+                                    <th data-col="format" data-sort="format">格式</th>
+                                    <th data-col="size" data-sort="size">大小</th>
+                                    <th data-col="mtime" data-sort="mtime">修改时间</th>
+                                    <th data-col="note" data-sort="note">备注</th>
+                                    <th data-col="actions" class="cd-act-col">操作</th>
+                                    <th class="pf-fill-col" aria-hidden="true"></th></tr>
+                            </thead>
+                            <tbody id="pf-list"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="pf-empty" hidden>
+                        <div class="empty-title" id="pf-empty-title">这个文件夹是空的</div>
+                        <div class="empty-sub" id="pf-empty-sub">把文件拖到这里，或点击「新建文件夹」</div>
+                    </div>
+                    <div class="pf-bind-guide" id="pf-bind-guide" hidden>
+                        {{ icon('files', 'pf-bind-icon') }}
+                        <div class="pf-bind-title" id="pf-bind-title">绑定本地文件夹</div>
+                        <div class="pf-bind-sub" id="pf-bind-sub">选择一个本机文件夹作为本中心的文件目录。文件仍保存在原位置，不复制、不上传。</div>
+                        <div class="pf-bind-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="pf-bind-pick">选择文件夹</button>
+                            <input type="text" class="input input-sm" id="pf-bind-path" placeholder="或直接粘贴完整路径，如 E:\项目\01中心">
+                            <button type="button" class="btn btn-ghost btn-sm" id="pf-bind-save">绑定</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% elif info_page %}
+        <div class="center-main-inner">
+            <!-- 三 tab 区：DOM 沿用 center_detail.js 选择器（.center-detail-page） -->
+            <section class="centers-page center-detail-page" data-center="{{ center.id }}">
+                <div class="cd-tabs" role="tablist">
+                    <button class="cd-tab active" role="tab" data-tab="investigators">研究者信息</button>
+                    <button class="cd-tab" role="tab" data-tab="ethics">机构伦理</button>
+                    <button class="cd-tab" role="tab" data-tab="mounts">挂载</button>
+                </div>
+
+                <!-- TAB 1：研究者信息 -->
+                <div class="cd-tab-panel active" data-panel="investigators">
+                    <div class="cd-toolbar">
+                        <span class="cd-count" id="inv-count"></span>
+                        <input type="text" class="input input-sm cd-search" data-tab="investigators" placeholder="搜索研究者姓名……">
+                        <button class="btn btn-primary btn-sm cd-add bar-end" data-tab="investigators">新增研究者</button>
+                    </div>
+                    <div class="cd-table-scroll">
+                    <table class="cd-table inv-table">
+                        <colgroup>
+                            <col style="width:7rem">
+                            <col style="width:7rem">
+                            <col style="width:7.5rem">
+                            <col style="width:15.5rem">
+                            <col style="width:8rem">
+                            <col style="width:8rem">
+                            <col style="width:6.5rem">
+                            <col style="width:14rem">
+                            <col style="width:8rem">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>姓名</th><th>职能</th><th>电话</th><th>邮箱</th>
+                                <th>授权日期</th><th>GCP有效期</th><th>提醒日</th><th>备注</th><th class="cd-act-col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="investigators-list"></tbody>
+                    </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2：机构伦理 -->
+                <div class="cd-tab-panel" data-panel="ethics">
+                    <div class="cd-toolbar">
+                        <span class="cd-count" id="eth-count"></span>
+                        <input type="text" class="input input-sm cd-search" data-tab="ethics" placeholder="搜索联系人姓名……">
+                        <button class="btn btn-primary btn-sm cd-add bar-end" data-tab="ethics">新增联系人</button>
+                    </div>
+                    <div class="cd-table-scroll">
+                    <table class="cd-table eth-table">
+                        <colgroup>
+                            <col style="width:7rem">
+                            <col style="width:7rem">
+                            <col style="width:7.5rem">
+                            <col style="width:16.5rem">
+                            <col style="width:15rem">
+                            <col style="width:8rem">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>姓名</th><th>职能/职位</th><th>电话</th><th>邮箱</th>
+                                <th>备注</th><th class="cd-act-col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ethics-list"></tbody>
+                    </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3：挂载 -->
+                <div class="cd-tab-panel" data-panel="mounts">
+                    <div class="cd-toolbar">
+                        <span class="cd-count" id="mnt-count"></span>
+                        <input type="text" class="input input-sm cd-search" data-tab="mounts" placeholder="搜索自定义标题……">
+                        <button class="btn btn-primary btn-sm cd-add bar-end" data-tab="mounts">新增挂载</button>
+                    </div>
+                    <div class="cd-table-scroll">
+                    <table class="cd-table mount-table">
+                        <colgroup>
+                            <col style="width:14rem">
+                            <col style="width:36rem">
+                            <col style="width:8.5rem">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>自定义标题</th><th>挂载内容</th><th class="cd-act-col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mounts-list"></tbody>
+                    </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+        {% else %}
+        <!-- 中栏：上部完整受试者档案（紧凑进度，右上一个「全屏查看」）→ 底部折线+库存通栏卡，汇总共用一条底栏；今日待办在右栏 -->
+        <div class="co-mid" id="co-root"
+             data-project="{{ project.id }}" data-center="{{ center.id }}"
+             data-supply="{{ project.supply_mode or 'device' }}">
+            {% set archive_center = center %}{% set archive_compact = True %}{% include "_subject_archive.html" %}
+            <div class="co-summary">
+                <div class="co-summary-main">
+                    <div class="co-chart-pane" id="co-chart-pane">
+                        <div class="co-chart-body" id="co-chart"></div>
+                    </div>
+                    <div class="co-inv-pane" id="co-inv-pane">
+                        <div class="co-inv-body" id="co-inv-body"></div>
+                        <div class="co-chart-body" id="co-mon-chart" hidden></div>
+                    </div>
+                </div>
+                <div class="co-summary-foot">
+                    <div class="co-chart-stats">
+                        <span><span id="co-lbl-week">本周入组</span> <b id="co-enr-week">0</b></span>
+                        <span><span id="co-lbl-month">本月入组</span> <b id="co-enr-month">0</b></span>
+                        <span><span id="co-lbl-year">本年度入组</span> <b id="co-enr-year">0</b></span>
+                    </div>
+                    <div class="co-inv-sum" id="co-inv-sum">
+                        <span class="co-inv-total" id="co-inv-total"></span>
+                        <em class="co-inv-idx" id="co-inv-idx" hidden>1/1</em>
+                    </div>
+                    <div class="co-chart-stats co-mon-stats" id="co-mon-stats" hidden>
+                        <span>本月监查 <b id="co-mon-month">0</b></span>
+                        <span>本年度监查 <b id="co-mon-year">0</b></span>
+                        <span>累计监查 <b id="co-mon-total">0</b></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    {% if cw_active == 'overview' %}
+    <!-- 右栏：今日待办（固定 460px，各类型合并按日期排序） -->
+    <aside class="nw-right co-rail" id="cw-right">
+        <div class="nw-right-head co-rail-head">
+            <span class="co-rail-title">今日待办</span>
+            <span class="co-rail-total" id="co-total">共 0 条</span>
+            <div class="hmc-search co-rail-search">
+                <svg class="hmc-search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 4.3 4.3"/></svg>
+                <input type="search" class="hmc-search-input" id="co-search" placeholder="搜索姓名 / 编号 / 事项" autocomplete="off" aria-label="搜索今日待办">
+            </div>
+        </div>
+        <section class="co-todo">
+            <div class="todo-grid" id="co-flat-list"></div>
+            <div class="co-flat-empty" id="co-flat-empty" hidden>暂无待办</div>
+            <section class="co-g co-g--done" data-g="done" id="co-done" hidden>
+                <button type="button" class="co-g-head">
+                    <span class="co-g-name">今日已完成</span>
+                    <span class="co-g-count" id="co-done-count">共 0 条</span>
+                    <span class="co-g-caret">▾</span>
+                </button>
+                <div class="co-g-body"><div class="todo-grid" id="co-done-grid"></div></div>
+            </section>
+        </section>
+    </aside>
+    {% endif %}
+    </div>
+</div>
+
+{% if subjects_page or cw_active == 'overview' %}
+<!-- 筛选失败管理：档案计数「筛败」点击打开（只列本中心筛败） -->
+<div class="cm-modal-mask mgmt-mask" id="mgmt-screen_fail-mask" hidden>
+    <div class="cm-modal mgmt-modal">
+        <div class="cm-modal-head">
+            <span class="cm-modal-title">筛选失败</span>
+            <button type="button" class="icon-btn mgmt-close" title="关闭">✕</button>
+        </div>
+        <div class="mgmt-page sf-page" data-project="{{ project.id }}" data-center="{{ center.id }}"{% if center.archived_at %} data-center-archived="1"{% endif %}>
+            <div class="cd-toolbar">
+                <input type="text" class="input input-sm sf-filter-input" id="sf-search" placeholder="搜索筛选号">
+                <span class="cd-count" id="sf-count"></span>
+                <button class="btn btn-primary btn-sm bar-end" id="sf-add">新增筛败记录</button>
+            </div>
+            <div class="cd-table-scroll">
+                <table class="cd-table sf-table">
+                    <colgroup>
+                        <col style="width:14rem"><col style="width:8rem">
+                        <col style="width:10rem"><col style="width:10rem"><col style="width:15rem">
+                        <col style="width:13rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>筛选号</th><th>姓名</th>
+                            <th>知情日期</th><th>筛败日期</th><th>筛败原因</th><th class="cd-act-col">操作</th></tr>
+                    </thead>
+                    <tbody id="sf-list"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="sf-empty" hidden>
+                <div class="empty-title">本中心暂无筛选失败记录</div>
+                <div class="empty-sub">新增受试者时筛选结果选「筛败」会自动进入此列表</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if cw_active == 'overview' %}
+{% include '_center_settings.html' %}
+{% include '_recycle_sheet.html' %}
+{% include '_project_notes.html' %}
+{% set tracking_center = center %}{% include '_tracking_modal.html' %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/subject_quickopen.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_materials.js') }}"></script>
+{% if subjects_page %}
+<script src="{{ url_for('static', filename='js/subject_archive.js') }}"></script>
+<script src="{{ url_for('static', filename='js/screen_fail.js') }}"></script>
+{% elif screen_fail_page %}
+<script src="{{ url_for('static', filename='js/screen_fail.js') }}"></script>
+{% elif monitoring_page %}
+<script src="{{ url_for('static', filename='js/monitoring_center.js') }}"></script>
+{% elif devices_page %}
+<script src="{{ url_for('static', filename='js/device_detail.js') }}"></script>
+{% elif drugs_page %}
+<script src="{{ url_for('static', filename='js/drug_detail.js') }}"></script>
+{% elif expenses_page %}
+<script src="{{ url_for('static', filename='js/expense_center.js') }}"></script>
+{% elif files_page %}
+<script src="{{ url_for('static', filename='vendor/docx-preview/jszip.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/docx-preview/docx-preview.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/files.js') }}"></script>
+{% elif info_page %}
+<script src="{{ url_for('static', filename='js/center_detail.js') }}"></script>
+{% else %}
+<script src="{{ url_for('static', filename='js/monitoring_todo_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/overview_cards.js') }}"></script>
+<script src="{{ url_for('static', filename='js/manual_todo_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sae_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/quick_forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/center_overview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/expense_plan.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_archive.js') }}"></script>
+<script src="{{ url_for('static', filename='js/screen_fail.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tracking_shared.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tracking_page.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recycle_project.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_sheets.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_notes.js') }}"></script>
+{% endif %}
+{% endblock %}

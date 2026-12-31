@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ ledger_label }}台账 · {{ project.short_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='univer/followup-table.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/followup_univer.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ft-overlay" id="ftOverlay">
+    <div class="ft-head">
+        <nav class="ft-crumb">
+            <a class="ft-crumb-back" id="ftBack" href="{{ url_for('center_page', pid=project.id, cid=center.id) }}" title="返回中心概览" data-center-id="{{ center.id }}" data-center-fmt="no-center-name">{{ center.center_no }}中心{% if center.center_name %} · {{ center.center_name }}{% endif %}</a>
+            <span class="ft-crumb-sep">›</span>
+            <span class="ft-crumb-cur">{{ ledger_label }}台账</span>
+        </nav>
+        <span class="ft-meta" id="ftMeta"></span>
+        <span class="ps-msg" id="ftMsg"></span>
+        <span class="ft-readonly">只读</span>
+        <span class="ft-hint">点击批次行查看流转详情 · 修改不保存，导出以服务端数据为准</span>
+        <button class="ft-export" id="ftExport" type="button" disabled>导出本表</button>
+    </div>
+    <div class="ft-body">
+        <div class="ft-canvas" id="followupTable" data-project="{{ project.id }}"
+             data-src="/api/projects/{{ project.id }}/centers/{{ center.id }}/supply-ledger"
+             data-empty="{{ '暂无药物流水，先在药物管理完成入库或发药。' if ledger_label == '药物流转' else '暂无器械流水，先在器械管理完成入库或使用。' }}"></div>
+        <div class="ft-empty" id="ftEmpty">正在加载表格…</div>
+    </div>
+</div>
+<button id="ftCard" type="button" hidden></button>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/supply_ledger.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='univer/followup-table.js') }}"></script>
+<script type="module">
+document.getElementById('ftCard').click();
+</script>
+{% endblock %}

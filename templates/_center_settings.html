@@ -1,0 +1,121 @@
+{# 中心配置弹窗：左栏「中心配置」入口打开——监查计划 / 付款计划 #}
+<div class="st-modal-mask" id="cs-modal" hidden>
+    <div class="st-modal">
+        <div class="st-modal-head">
+            <span class="st-modal-title">中心配置</span>
+            <button class="ov-modal-close" id="cs-close" type="button" title="关闭">✕</button>
+        </div>
+        <div class="st-modal-body">
+            <section class="st-page cs-page">
+                <div class="cd-tabs st-tabs cs-tabs" role="tablist" aria-label="中心配置">
+                    <button class="cd-tab active" type="button" role="tab" aria-selected="true" data-tab="monitor">监查计划</button>
+                    <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="pay">付款计划</button>
+                </div>
+
+                <!-- TAB1：监查计划 -->
+                <div class="cd-tab-panel st-panel active" data-panel="monitor">
+                    <div class="cs-scroll">
+                        <div class="st-group">
+                            <h3 class="st-group-title">监查频率</h3>
+                            <div class="cs-rows">
+                                <div class="nr-row">
+                                    <input class="nr-check" id="cs-freq-months-on" type="checkbox"
+                                           {% if center.freq_months %}checked{% endif %}>
+                                    <div class="nr-label">
+                                        <span class="nr-name">按月份</span>
+                                        <span class="nr-desc">距末次监查结束（或首例入组）满 N 个月安排下次监查</span>
+                                    </div>
+                                    <span class="cs-unit">每</span>
+                                    <input class="input input-sm nr-input" id="cs-freq-months" type="number"
+                                           min="1" max="999" step="1" value="{{ center.freq_months or '' }}">
+                                    <span class="cs-unit">个月</span>
+                                </div>
+                                <div class="nr-row">
+                                    <input class="nr-check" id="cs-freq-cases-on" type="checkbox"
+                                           {% if center.freq_cases %}checked{% endif %}>
+                                    <div class="nr-label">
+                                        <span class="nr-name">按新增例数</span>
+                                        <span class="nr-desc">末次监查后新增 N 例入组即安排下次监查</span>
+                                    </div>
+                                    <span class="cs-unit">每</span>
+                                    <input class="input input-sm nr-input" id="cs-freq-cases" type="number"
+                                           min="1" max="999" step="1" value="{{ center.freq_cases or '' }}">
+                                    <span class="cs-unit">例</span>
+                                </div>
+                            </div>
+                            <p class="st-desc">两项同时启用时按较早到达的条件安排；都不启用则不生成监查计划。</p>
+                            <div class="cs-monitor-export">
+                                <div class="nr-label">
+                                    <span class="nr-name">监查记录导出</span>
+                                    <span class="nr-desc">导出本中心全部监查记录，包含监查日期、确认信、完成报告及随访信状态</span>
+                                </div>
+                                <a class="btn btn-ghost btn-sm" href="/api/projects/{{ project.id }}/monitoring/export?center_id={{ center.id }}">导出本中心监查记录</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-foot cs-foot">
+                        <span class="form-msg" id="cs-mon-msg"></span>
+                        <div class="form-foot-btns">
+                            <button type="button" class="btn btn-primary btn-sm" id="cs-mon-save">保存</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB2：付款计划 -->
+                <div class="cd-tab-panel st-panel" data-panel="pay">
+                    <div class="cs-plan" data-project="{{ project.id }}" data-center="{{ center.id }}">
+                        <div class="cd-toolbar">
+                            <span class="cd-count" id="exp-plan-count"></span>
+                            <div class="bar-actions">
+                                <button class="btn btn-primary btn-sm" id="exp-enr-add" type="button">添加入组比例付款</button>
+                                <button class="btn btn-primary btn-sm" id="exp-cus-add" type="button">添加时间提醒</button>
+                            </div>
+                        </div>
+                        <div class="card exp-enroll-bar" id="exp-enroll-bar"></div>
+                        <div class="exp-section">
+                            <div class="exp-section-head">入组比例付款</div>
+                            <div class="cd-table-scroll">
+                            <table class="cd-table exp-plan-table exp-enr-table">
+                                <colgroup>
+                                    <col><col style="width:6rem"><col style="width:7rem">
+                                    <col style="width:7rem"><col style="width:8rem"><col style="width:10rem">
+                                </colgroup>
+                                <thead>
+                                    <tr><th>付款内容</th><th>比例</th><th>触发人数</th>
+                                        <th>当前入组</th><th>状态</th><th class="cd-act-col">操作</th></tr>
+                                </thead>
+                                <tbody id="exp-enr-list"></tbody>
+                            </table>
+                            </div>
+                            <div class="empty-state exp-empty" id="exp-enr-empty" hidden>
+                                <div class="empty-title">暂无入组比例付款节点</div>
+                                <div class="empty-sub">点击「添加入组比例付款」设置合同约定的入组比例付款提醒</div>
+                            </div>
+                        </div>
+                        <div class="exp-section">
+                            <div class="exp-section-head">自定义时间提醒</div>
+                            <div class="cd-table-scroll">
+                            <table class="cd-table exp-plan-table exp-cus-table">
+                                <colgroup>
+                                    <col><col style="width:8.5rem"><col style="width:7rem">
+                                    <col style="width:8rem"><col style="width:10rem">
+                                </colgroup>
+                                <thead>
+                                    <tr><th>付款内容</th><th>提醒日期</th><th>提前提醒</th>
+                                        <th>状态</th><th class="cd-act-col">操作</th></tr>
+                                </thead>
+                                <tbody id="exp-cus-list"></tbody>
+                            </table>
+                            </div>
+                            <div class="empty-state exp-empty" id="exp-cus-empty" hidden>
+                                <div class="empty-title">暂无自定义时间提醒</div>
+                                <div class="empty-sub">点击「添加时间提醒」设置具有明确预计时间的付款提醒</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </div>
+</div>

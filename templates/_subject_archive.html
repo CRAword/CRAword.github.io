@@ -1,0 +1,98 @@
+{# 受试者档案列表：项目层与中心层共用。
+   传入 archive_center（中心对象或 None）：有值时锁定本中心，隐藏中心列/中心筛选/清空与项目级管理入口。
+   传入 archive_compact：中心概览中栏的完整档案卡（进度压成 7/12 ●，右上一个「全屏查看」）。
+   非紧凑版标题行同时容纳搜索/筛选/新增与管理入口；新增受试者主按钮下方小三角展开其他新增。 #}
+
+<section class="centers-page vg-page ar-page{% if archive_compact %} ar-page--compact{% endif %}" data-project="{{ project.id }}"{% if archive_center %} data-center="{{ archive_center.id }}"{% endif %}{% if archive_center and archive_center.archived_at %} data-center-archived="1"{% endif %}>
+    <div class="ar-head{% if not archive_compact %} ar-head--inline{% endif %}">
+        <div class="ar-head-main">
+            <span class="ar-head-title">
+                <span class="ar-title">受试者档案</span>
+                {% if not archive_center %}
+                <button type="button" class="clear-ico" id="ar-clear" title="清空受试者" hidden>{{ icon('trash_simple') }}</button>
+                {% endif %}
+            </span>
+            <span class="ar-counts" id="ar-counts"></span>
+            {% if archive_compact %}
+            <span class="flex-space"></span>
+            {% if archive_center %}
+            <a class="ar-fullscreen" href="/project/{{ project.id }}/centers/{{ archive_center.id }}/subjects" title="全屏查看受试者档案">全屏查看 ⤢</a>
+            {% endif %}
+            {% else %}
+            <span class="flex-space"></span>
+            <div class="cd-toolbar vg-toolbar ar-toolbar ar-toolbar--inline">
+                <input type="text" class="input input-sm vg-filter-input" id="ar-search-rn" placeholder="搜索随机号">
+                <input type="text" class="input input-sm vg-filter-input" id="ar-search-sn" placeholder="搜索筛选号">
+                {% if not archive_center %}
+                <select class="input input-sm vg-filter-input" id="ar-filter-center"><option value="">全部中心</option></select>
+                {% endif %}
+                <select class="input input-sm vg-filter-input" id="ar-filter-group"><option value="">全部组别</option></select>
+                {% if archive_center %}
+                {% if not archive_center.archived_at %}<button class="btn btn-primary btn-sm" id="ar-add">新增受试者</button>{% endif %}
+                {% else %}
+                <span class="ar-add-wrap ar-add-split bar-end">
+                    <button type="button" class="btn btn-primary btn-sm ar-add-main" id="ar-add" title="新增受试者">新增受试者</button>
+                    <button type="button" class="ar-add-caret" id="ar-quick-add" title="更多新增" aria-label="更多新增">▾</button>
+                    <div class="ar-add-menu" id="ar-add-menu" hidden>
+                        <button type="button" class="ar-add-item" data-module="sae">新增 SAE</button>
+                        <button type="button" class="ar-add-item" data-module="ethics">新增年审</button>
+                        <button type="button" class="ar-add-item" data-module="equipment">新增仪器设备</button>
+                        <button type="button" class="ar-add-item" data-module="custom">新增追踪</button>
+                        <button type="button" class="ar-add-item" data-module="expense">新增费用</button>
+                    </div>
+                </span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% if archive_compact %}
+    <div class="cd-toolbar vg-toolbar ar-toolbar">
+        <input type="text" class="input input-sm vg-filter-input" id="ar-search-rn" placeholder="搜索随机号">
+        <input type="text" class="input input-sm vg-filter-input" id="ar-search-sn" placeholder="搜索筛选号">
+        <select class="input input-sm vg-filter-input" id="ar-filter-group"><option value="">全部组别</option></select>
+        {% if archive_center and not archive_center.archived_at %}
+        <span class="ar-add-wrap ar-add-split bar-end">
+            <button type="button" class="btn btn-primary btn-sm ar-add-main" id="ar-add" title="新增受试者">新增受试者</button>
+            <button type="button" class="ar-add-caret" id="ar-quick-add" title="更多新增" aria-label="更多新增">▾</button>
+            <div class="ar-add-menu" id="ar-add-menu" hidden>
+                <button type="button" class="ar-add-item" data-module="sae">新增 SAE</button>
+                <button type="button" class="ar-add-item" data-module="monitoring">新增监查记录</button>
+                <button type="button" class="ar-add-item" data-module="ethics">新增年审</button>
+                <button type="button" class="ar-add-item" data-module="equipment">新增仪器设备</button>
+                <button type="button" class="ar-add-item" data-module="custom">新增追踪</button>
+                <button type="button" class="ar-add-item" data-module="expense">新增费用</button>
+            </div>
+        </span>
+        {% endif %}
+    </div>
+    {% endif %}
+    <div class="cd-table-scroll">
+        <table class="cd-table ar-table{% if archive_center %} ar-table--center{% endif %}{% if archive_compact %} ar-table--compact{% endif %}">
+            <colgroup>
+                {% if not archive_center %}<col style="width:4rem">{% endif %}
+                {% if archive_compact %}
+                <col style="width:7rem"><col style="width:4rem">
+                <col style="width:4.6rem"><col style="width:5.3rem"><col style="width:5.3rem">
+                <col style="width:5.3rem"><col style="width:3.6rem">
+                <col style="width:2.4rem"><col style="width:6.2rem"><col style="width:2.2rem">
+                {% else %}
+                <col style="width:8rem"><col style="width:4.5rem">
+                <col style="width:5rem"><col style="width:6rem"><col style="width:6rem">
+                <col style="width:6rem"><col style="width:12rem">
+                <col style="width:3rem"><col style="width:8rem"><col style="width:3rem">
+                {% endif %}
+            </colgroup>
+            <thead>
+                <tr>{% if not archive_center %}<th>中心号</th>{% endif %}<th>筛选号 / 随机号</th><th>姓名</th><th>组别</th>
+                    <th>知情日期</th><th>随机日期</th><th>基线日期</th>
+                    <th>{% if archive_compact %}进度{% else %}访视进度{% endif %}</th><th class="ar-num">AE</th><th>SAE</th><th class="ar-num">PD</th></tr>
+            </thead>
+            <tbody id="ar-list"></tbody>
+        </table>
+    </div>
+    <div class="empty-state" id="ar-empty" hidden>
+        <div class="empty-title">{% if archive_center %}本中心暂无入组受试者{% else %}暂无受试者档案{% endif %}</div>
+        <div class="empty-sub">{% if archive_center and archive_center.archived_at %}归档中心仅保留历史记录{% else %}点击「新增受试者」{% if not archive_center %}或左栏「数据导入」{% endif %}创建档案；随访窗期按项目「随访规则」自动生成{% endif %}</div>
+    </div>
+</section>

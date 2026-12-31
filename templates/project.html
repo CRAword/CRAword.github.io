@@ -1,0 +1,651 @@
+{% extends "base.html" %}
+{% block title %}{{ project.short_name }} · {% if subject_id %}受试者档案详情{% else %}CRA 工作台{% endif %}{% endblock %}
+
+
+{% set monitoring_wb = monitoring_log and (monitoring_log.monitor_type in ('启动监查', '常规监查', '有因监查', '最终监查') or monitoring_log.has_workbook) %}
+
+{% block content %}
+{% set archive_readonly = (subject_center and subject_center['archived_at']) or (monitoring_log and monitoring_log.archived_at) %}
+<!-- 全宽顶部行：递进式面包屑，横跨整个页面，与研究中心栏顶对齐 -->
+<div class="project-crumb-bar">
+    <nav class="crumb">
+        <a href="/">工作台首页</a>
+        <span class="crumb-sep">›</span>
+        {% if monitoring_log %}
+        <a href="/project/{{ project.id }}/subjects">{{ project.short_name }}</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/centers/{{ monitoring_log.center_id }}" data-center-id="{{ monitoring_log.center_id }}" data-center-fmt="no-center">{{ monitoring_log.center_no }}中心</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/centers/{{ monitoring_log.center_id }}/monitoring">监查记录</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">监查记录表</span>
+        {% elif subject_id %}
+        <a href="/project/{{ project.id }}/subjects">{{ project.short_name }}</a>
+        <span class="crumb-sep">›</span>
+        {% if subject_center %}
+        <a href="/project/{{ project.id }}/centers/{{ subject_center['id'] }}" data-center-id="{{ subject_center['id'] }}" data-center-fmt="no-center-name">{{ subject_center['center_no'] }}中心{% if subject_center['center_name'] %} · {{ subject_center['center_name'] }}{% endif %}</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/centers/{{ subject_center['id'] }}/subjects">受试者档案</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">受试者档案详情</span>
+        {% else %}
+        <a href="/project/{{ project.id }}/subjects">受试者档案</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">受试者档案详情</span>
+        {% endif %}
+        {% elif active == 'subjects' %}
+        <span class="crumb-cur">{{ project.short_name }}</span>
+        {% else %}
+        <a href="/project/{{ project.id }}/subjects">{{ project.short_name }}</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">{{ active_title }}</span>
+        {% endif %}
+    </nav>
+    {% if archive_readonly %}<span class="center-archived-badge">已归档 · 只读</span>{% endif %}
+    {% if monitoring_wb %}
+    <!-- 监查待办胶囊：折叠一行挂在面包屑右侧，点开在下方浮出该次监查的待办 -->
+    <div class="mn-capsule" id="mn-todo-capsule" hidden>
+        <button type="button" class="mn-capsule-btn" id="mn-capsule-btn"
+                title="监查待办（需跟踪的问题）"
+                aria-expanded="false" aria-controls="mn-todo-panel">
+            <span class="todo-check" aria-hidden="true"></span>
+            <span class="mn-capsule-label">监查待办<span class="mn-todo-count" id="mn-capsule-count"></span></span>
+            <span class="mn-todo-state" id="mn-capsule-state" hidden></span>
+            <span class="todo-caret mn-capsule-caret">▾</span>
+        </button>
+        <aside class="mn-todo-panel" id="mn-todo-panel" hidden>
+            <div class="mn-todo-facts" id="mn-todo-facts"></div>
+            <div class="todo-grid" id="mn-todo-list"></div>
+            <section class="co-g co-g--done" id="mn-todo-done" hidden>
+                <button type="button" class="co-g-head" id="mn-todo-done-toggle">
+                    <span class="co-g-name">已完成</span>
+                    <span class="co-g-count" id="mn-todo-done-count"></span>
+                    <span class="co-g-caret">▾</span>
+                </button>
+                <div class="co-g-body"><div class="todo-grid" id="mn-todo-done-list"></div></div>
+            </section>
+        </aside>
+    </div>
+    <!-- 监查提示胶囊：点开右侧实占汇总栏，再次点击或 Esc 收回 -->
+    <button type="button" class="mn-capsule-btn mn-prompt-capsule" id="mn-prompt-capsule"
+            title="监查提示（我是否查过）"
+            aria-expanded="false" aria-controls="mnp-pane">
+        <span class="mn-capsule-label">监查提示<span class="mn-todo-count" id="mn-prompt-count"></span></span>
+        <span class="todo-caret mn-capsule-caret">▾</span>
+    </button>
+    {% endif %}
+    {% include '_subject_quickopen.html' %}
+</div>
+
+<div class="project-shell{% if subject_id %} project-shell--full{% endif %}" id="nw-root"{% if archive_readonly %} data-center-archived="1"{% endif %}>
+    <div class="project-scroll">
+    {% if not subject_id and not monitoring_log %}
+    <!-- 左栏：中心列表 + 追踪与预警独立条 + 数据与记录 2×3 入口；项目配置 / 回收站贴底 -->
+    <aside class="nw-left" id="nw-left" data-project="{{ project.id }}">
+        <div class="nw-left-head">
+            <a class="nw-left-title" href="/project/{{ project.id }}/centers" data-rail-sheet="centers" title="管理中心及查看已归档中心">中心列表</a>
+            <div class="home-proj-tabs nw-center-tabs" id="nw-center-tabs">
+                <button type="button" data-tab="active" class="is-on">进行中 <span id="nw-active-count">{{ centers.active|length }}</span></button>
+                <button type="button" data-tab="archived">已归档 <span id="nw-archived-count">{{ centers.archived|length }}</span></button>
+            </div>
+            <button type="button" class="nw-gear" id="nw-add-center" title="新增中心">
+                {{ icon('plus') }}
+            </button>
+        </div>
+
+        <div class="nw-left-list" id="nw-center-list-active">
+            {% for c in centers.active %}
+            <a class="nw-center-row" href="/project/{{ project.id }}/centers/{{ c.id }}"
+               data-id="{{ c.id }}"
+               data-center-id="{{ c.id }}"
+               data-archived="0"
+               data-no="{{ c.center_no }}"
+               data-cname="{{ c.center_name or '' }}"
+               data-pi="{{ c.pi_name or '' }}"
+               data-planned="{{ c.planned if c.planned is not none else '' }}"
+               data-start="{{ c.start_date or '' }}"
+               data-end="{{ c.end_date or '' }}"
+               data-enrolled="{{ c.enrolled }}">
+                <span class="nw-center-no">{{ c.center_no }}</span>
+                <div class="nw-center-main">
+                    <div class="nw-center-name">{{ c.center_name or '（未命名）' }}</div>
+                    <div class="nw-center-meta">计划 {{ c.planned or 0 }} 例 · 已入组 {{ c.enrolled }} 例 · 启动 {{ c.start_date or '—' }}</div>
+                </div>
+                <span class="nw-center-acts">
+                    <button type="button" class="nw-act nw-act-more" title="更多操作" aria-haspopup="menu">⋯</button>
+                </span>
+            </a>
+            {% else %}
+            <div class="nw-center-empty">暂无研究中心</div>
+            {% endfor %}
+        </div>
+
+        <div class="nw-left-list" id="nw-center-list-archived" hidden>
+            {% for c in centers.archived %}
+            <a class="nw-center-row nw-center-row--archived" href="/project/{{ project.id }}/centers/{{ c.id }}"
+               data-id="{{ c.id }}"
+               data-center-id="{{ c.id }}"
+               data-archived="1"
+               data-no="{{ c.center_no }}"
+               data-cname="{{ c.center_name or '' }}"
+               data-pi="{{ c.pi_name or '' }}"
+               data-planned="{{ c.planned if c.planned is not none else '' }}"
+               data-start="{{ c.start_date or '' }}"
+               data-end="{{ c.end_date or '' }}"
+               data-enrolled="{{ c.enrolled }}">
+                <span class="nw-center-no">{{ c.center_no }}</span>
+                <div class="nw-center-main">
+                    <div class="nw-center-name">{{ c.center_name or '（未命名）' }}</div>
+                    <div class="nw-center-meta">已归档 {{ (c.archived_at or '') | slice10 }} · 已入组 {{ c.enrolled }} 例</div>
+                </div>
+                <span class="nw-center-acts">
+                    <button type="button" class="nw-act nw-act-more" title="更多操作" aria-haspopup="menu">⋯</button>
+                </span>
+            </a>
+            {% else %}
+            <div class="nw-center-empty">暂无归档中心</div>
+            {% endfor %}
+        </div>
+
+        <div class="nw-left-tools">
+            <!-- 追踪与预警 / 项目记事：项目级功能入口，独立成条 -->
+            <button type="button" class="nw-solo-link" data-mgmt="tracking" title="追踪与预警（年审 / 仪器 / 自定义 / GCP / 器械药物有效期）">
+                <span class="ico">{{ icon('custom') }}</span>
+                <span class="lbl">追踪与预警</span>
+                <span class="cnt" id="nw-cnt-tracking"></span>
+            </button>
+            <button type="button" class="nw-solo-link" id="nw-note-open" data-notes-open title="项目记事（全项目共享的文本记事）">
+                <span class="ico">{{ icon('info') }}</span>
+                <span class="lbl">项目记事</span>
+                <span class="cnt" id="nw-cnt-notes"></span>
+            </button>
+
+            <div class="nw-left-sec-title">数据导出</div>
+            <div class="nw-left-grid">
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/followup" title="点击直接导出随访汇总 Excel（自动生成）">
+                    <span class="ico">{{ icon('subjects') }}</span>
+                    <span class="lbl">随访汇总</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/sae" title="点击直接导出 AE / SAE 汇总 Excel（自动生成）">
+                    <span class="ico">{{ icon('sae') }}</span>
+                    <span class="lbl">AE与SAE</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/subject-summary" title="受试者汇总（全部模块，自动生成）">
+                    <span class="ico">{{ icon('subjects') }}</span>
+                    <span class="lbl">筛选入选</span>
+                </a>
+                <a class="nw-left-link" href="/project/{{ project.id }}/data/center-files" title="中心文件汇总（按中心分表，自动生成）">
+                    <span class="ico">{{ icon('files') }}</span>
+                    <span class="lbl">文件汇总</span>
+                </a>
+                <button type="button" class="nw-left-link" id="nw-import-open" title="数据导入（受试者信息 / 随访数据）">
+                    <span class="ico">{{ icon('files') }}</span>
+                    <span class="lbl">数据导入</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="nw-rail-foot">
+            <button class="nw-foot-link" id="nw-settings-open" type="button" title="项目配置">
+                <span class="ico">{{ icon('settings_gear') }}</span>
+                <span class="lbl">项目配置</span>
+            </button>
+            <a class="nw-foot-link" href="/project/{{ project.id }}/recycle" data-rail-sheet="recycle" title="回收站">
+                <span class="ico">{{ icon('trash_simple') }}</span>
+                <span class="lbl">回收站</span>
+            </a>
+        </div>
+    </aside>
+    {% endif %}
+
+    <!-- 中间主内容区域（受试者档案组 / 器械流水页加 --fill：表区铺满视口剩余高度） -->
+    <main class="project-main{% if subject_id or monitoring_log or active == 'subjects' %} project-main--fill{% endif %}">
+        {% if archive_readonly %}
+        <div class="center-archive-notice">中心已归档，历史数据只读；如需修改，请先在中心列表恢复为进行中。</div>
+        {% endif %}
+        {% if subject_id %}
+        <!-- 中心入口与项目「受试者档案」入口共用同一张档案详情：页头阅读态基本信息 + 编辑弹窗，
+             计划内随访/计划外访视直接录入 -->
+        <section class="centers-page sd-page" data-subject="{{ subject_id }}" data-project="{{ project.id }}"{% if subject_center %} data-center="{{ subject_center['id'] }}"{% endif %}{% if archive_readonly %} data-center-archived="1"{% endif %}>
+            <div class="sd-head">
+                <div class="sd-head-main">
+                    <div class="sd-idline">
+                        <span class="sd-id" id="sd-id"></span>
+                        <span class="sd-pill" id="sd-pill"></span>
+                    </div>
+                    <div class="sd-meta" id="sd-meta"></div>
+                </div>
+                <div class="sd-usage" id="sd-usage" hidden></div>
+                <div class="sd-head-acts">
+                    <button class="btn btn-ghost btn-sm" id="sd-edit">编辑</button>
+                    <button class="btn btn-ghost btn-sm sd-del" id="sd-del">删除</button>
+                </div>
+            </div>
+            <div class="cd-tabs sd-tabs" role="tablist" aria-label="受试者档案">
+                <button class="cd-tab active" type="button" role="tab" aria-selected="true" data-tab="visits">随访详情</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="history">既往史</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="ae">AE</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="sae">SAE</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="pd">PD</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="meds">合并用药</button>
+                <button class="cd-tab" type="button" role="tab" aria-selected="false" data-tab="summary">档案汇总</button>
+            </div>
+            <div class="cd-tab-panel sd-panel active" data-panel="visits" role="tabpanel">
+                <div class="sd-block-head">
+                    <span class="sd-block-title">计划内随访</span>
+                    <span class="cd-count" id="sd-count"></span>
+                    <span class="sd-status-bar" id="sd-status"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-ghost btn-sm" id="sd-stop" hidden>终止随访</button>
+                </div>
+                <div class="cd-table-scroll">
+                    <table class="cd-table sd-table">
+                        <colgroup>
+                            <col style="width:14rem"><col style="width:11.5rem"><col style="width:11.5rem">
+                            <col style="width:9rem"><col style="width:7.5rem"><col style="width:14rem">
+                        </colgroup>
+                        <thead>
+                            <tr><th>随访 / 终点名称</th><th>入窗 / 出窗日期</th><th>实际日期</th>
+                                <th>状态</th><th>随访内容</th><th>备注</th></tr>
+                        </thead>
+                        <tbody id="sd-list"></tbody>
+                    </table>
+                </div>
+                <div class="sd-block-head">
+                    <span class="sd-block-title">计划外访视</span>
+                    <span class="cd-count" id="sd-unsch-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-ghost btn-sm" id="sd-unsch-add">新增计划外访视</button>
+                </div>
+                <div class="cd-table-scroll sd-unsch-wrap">
+                    <table class="cd-table sd-unsch-table">
+                        <colgroup>
+                            <col style="width:11rem"><col style="width:16rem"><col><col style="width:7rem">
+                        </colgroup>
+                        <thead>
+                            <tr><th>随访日期</th><th>访视原因</th><th>随访内容</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="sd-unsch"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="history" role="tabpanel">
+                <div class="cd-toolbar">
+                    <span class="cd-count" id="sh-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-primary btn-sm" id="sh-add" type="button">新增既往史</button>
+                </div>
+                <div class="cd-table-scroll" id="sh-scroll">
+                    <table class="cd-table sh-table">
+                        <colgroup>
+                            <col style="width:25%"><col style="width:12%"><col style="width:12%">
+                            <col style="width:10%"><col style="width:25%"><col style="width:16%">
+                        </colgroup>
+                        <thead>
+                            <tr><th>病史名称</th><th>开始日期</th><th>结束日期</th>
+                                <th>是否持续</th><th>相关治疗</th><th>备注</th></tr>
+                        </thead>
+                        <tbody id="sh-list"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="sh-empty" hidden>
+                    <div class="empty-title">暂无既往史记录</div>
+                    <div class="empty-sub">登记病史名称、起止时间、是否持续与相关治疗</div>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="ae" role="tabpanel">
+                <div class="cd-toolbar">
+                    <span class="cd-count" id="ae-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-primary btn-sm" id="ae-add" type="button">新增 AE</button>
+                </div>
+                <div class="cd-table-scroll" id="ae-scroll">
+                    <table class="cd-table ae-table">
+                        <colgroup>
+                            <col style="width:12.5%"><col style="width:8.8%"><col style="width:8.8%">
+                            <col style="width:6.2%"><col style="width:5.7%"><col style="width:5.7%">
+                            <col style="width:7.6%"><col style="width:7.5%"><col style="width:9.1%">
+                            <col style="width:6.9%"><col style="width:13.2%"><col style="width:8%">
+                        </colgroup>
+                        <thead>
+                            <tr><th>事件名称</th><th>发生日期</th><th>结束日期</th><th>严重程度</th>
+                                <th>转归</th><th>后遗症</th><th>采取措施</th><th>与试验关系</th>
+                                <th>是否 SAE</th><th>是否退出</th><th>备注</th><th>操作</th></tr>
+                        </thead>
+                        <tbody id="ae-list"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="ae-empty" hidden>
+                    <div class="empty-title">暂无 AE 记录</div>
+                    <div class="empty-sub">登记不良事件的起止时间、严重程度、相关性、措施与转归</div>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="sae" role="tabpanel">
+                <div class="cd-toolbar">
+                    <span class="cd-count" id="ssae-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-primary btn-sm" id="ssae-add" type="button">新增 SAE</button>
+                </div>
+                <div class="cd-table-scroll" id="ssae-scroll">
+                    <table class="cd-table sae-table ssae-table">
+                        <colgroup>
+                            <col style="width:12.5%"><col style="width:7%"><col style="width:7%">
+                            <col style="width:7%"><col style="width:7.5%"><col style="width:19.5%">
+                            <col style="width:6.5%"><col style="width:4.5%"><col style="width:5.5%">
+                            <col style="width:4.5%"><col style="width:7%"><col style="width:11.5%">
+                        </colgroup>
+                        <thead>
+                            <tr><th>SAE 名称</th><th>发生日期</th><th>发现日期</th><th>上报日期</th>
+                                <th>与试验关系</th><th>严重不良事件分类</th><th>转归</th>
+                                <th>是否退出</th><th>重要 SAE</th><th>是否预期</th>
+                                <th>报告类型</th><th>备注</th></tr>
+                        </thead>
+                        <tbody id="ssae-list"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="ssae-empty" hidden>
+                    <div class="empty-title">暂无 SAE 记录</div>
+                    <div class="empty-sub">点击右上角「新增 SAE」记录 SAE 报告，可关联该受试者标记为 SAE 的 AE；后续报告在首条行内添加</div>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="pd" role="tabpanel">
+                <div class="cd-toolbar">
+                    <span class="cd-count" id="pd-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-primary btn-sm" id="pd-add" type="button">新增 PD</button>
+                </div>
+                <div class="cd-table-scroll" id="pd-scroll">
+                    <table class="cd-table pd-table">
+                        <colgroup>
+                            <col style="width:38%"><col style="width:13%"><col style="width:13%">
+                            <col style="width:20%"><col style="width:16%">
+                        </colgroup>
+                        <thead>
+                            <tr><th>偏离事件</th><th>发生日期</th><th>报告日期</th>
+                                <th>处理措施</th><th>备注</th></tr>
+                        </thead>
+                        <tbody id="pd-list"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="pd-empty" hidden>
+                    <div class="empty-title">暂无 PD 记录</div>
+                    <div class="empty-sub">登记方案偏离的事件详述、发生时间、报告时间与处理措施</div>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="meds" role="tabpanel">
+                <div class="cd-toolbar">
+                    <span class="cd-count" id="med-count"></span>
+                    <span class="flex-space"></span>
+                    <button class="btn btn-primary btn-sm" id="med-add" type="button">新增合并用药</button>
+                </div>
+                <div class="cd-table-scroll" id="med-scroll">
+                    <table class="cd-table med-table">
+                        <colgroup>
+                            <col style="width:19%"><col style="width:13%"><col style="width:10%">
+                            <col style="width:11%"><col style="width:9%"><col style="width:10%">
+                            <col style="width:10%"><col style="width:18%">
+                        </colgroup>
+                        <thead>
+                            <tr><th>药物名称</th><th>适应症</th><th>规格</th><th>服药方法</th>
+                                <th>频率</th><th>开始日期</th><th>结束日期</th><th>备注</th></tr>
+                        </thead>
+                        <tbody id="med-list"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="med-empty" hidden>
+                    <div class="empty-title">暂无合并用药记录</div>
+                    <div class="empty-sub">登记药物名称、适应症、用法用量与起止时间</div>
+                </div>
+            </div>
+            <div class="cd-tab-panel sd-panel" data-panel="summary" role="tabpanel">
+                <div class="sd-toolbar sd-summary-toolbar">
+                    <span class="cd-count" id="sa-count"></span>
+                    <div class="flex-space"></div>
+                    <span class="sd-summary-export-msg" id="sa-export-msg" role="status"></span>
+                    <button class="btn btn-primary btn-sm" id="sa-export" type="button">导出 PDF</button>
+                </div>
+                <div class="sd-summary" id="sd-summary">
+                    <div class="empty-state">
+                        <div class="empty-title">加载中…</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% elif active == 'subjects' %}
+        <!-- 受试者档案：项目层平铺列表（一行一人），点击行进入档案详情录入随访 -->
+        {% set archive_center = None %}{% include "_subject_archive.html" %}
+
+            <!-- 筛选失败管理：点计数「筛败」打开 -->
+            <div class="cm-modal-mask mgmt-mask" id="mgmt-screen_fail-mask" hidden>
+                <div class="cm-modal mgmt-modal">
+                    <div class="cm-modal-head">
+                        <span class="cm-modal-title">筛选失败</span>
+                        <button type="button" class="icon-btn mgmt-close" title="关闭">✕</button>
+                    </div>
+                    <div class="mgmt-page sf-page" data-project="{{ project.id }}">
+                        <div class="cd-toolbar">
+                            <input type="text" class="input input-sm sf-filter-input" id="sf-search" placeholder="搜索筛选号">
+                            <select class="input input-sm sf-filter-input" id="sf-filter-center"><option value="">全部中心</option></select>
+                            <span class="cd-count" id="sf-count"></span>
+                            <button class="btn btn-primary btn-sm bar-end" id="sf-add">新增筛败记录</button>
+                        </div>
+                        <div class="cd-table-scroll">
+                            <table class="cd-table sf-table">
+                                <colgroup>
+                                    <col style="width:5rem"><col style="width:12rem"><col style="width:7rem">
+                                    <col style="width:6rem"><col style="width:9rem"><col style="width:9rem">
+                                    <col style="width:14rem"><col style="width:15rem">
+                                </colgroup>
+                                <thead>
+                                    <tr><th>中心号</th><th>中心名称</th><th>筛选号</th><th>姓名</th>
+                                        <th>知情日期</th><th>筛败日期</th><th>筛败原因</th><th class="cd-act-col">操作</th></tr>
+                                </thead>
+                                <tbody id="sf-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty-state" id="sf-empty" hidden>
+                            <div class="empty-title">暂无筛选失败记录</div>
+                            <div class="empty-sub">新增受试者时筛选结果选「筛败」会自动进入此列表</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% elif monitoring_log %}
+        <!-- 监查 · 记录表页：记录表铺满工作区，待办组卡悬浮在右上角 -->
+        <section class="centers-page mn-log-page" data-log="{{ monitoring_log.id }}" data-center="{{ monitoring_log.center_id }}" data-project="{{ project.id }}"{% if archive_readonly %} data-center-archived="1"{% endif %}>
+            {% if monitoring_wb %}
+            {% include '_monitoring_workbook.html' %}
+            {% else %}
+            <div class="mn-log-empty">
+                <div class="empty-title">本次监查暂无记录表</div>
+                <div class="empty-sub">启动监查会自动生成核对清单，其余监查生成空白记录表</div>
+            </div>
+            {% endif %}
+        </section>
+        {% else %}
+        <section class="project-content">
+            {# 第一阶段：仅保留空白内容区域，业务模块后续逐个开发 #}
+        </section>
+        {% endif %}
+    </main>
+
+    {% if not subject_id and not monitoring_log %}
+    <!-- 中心行「⋯」菜单：编辑 / 归档 / 恢复 / 删除（固定定位浮层，不占卡片内容宽度） -->
+    <div class="nw-row-menu" id="nw-row-menu" hidden>
+        <button type="button" class="nw-row-menu-item" data-act="edit">编辑中心</button>
+        <button type="button" class="nw-row-menu-item" data-act="archive">归档中心</button>
+        <button type="button" class="nw-row-menu-item" data-act="restore" hidden>恢复为进行中</button>
+        <button type="button" class="nw-row-menu-item nw-row-menu-item--danger" data-act="del">删除中心</button>
+    </div>
+    {% endif %}
+</div>
+
+{% if not subject_id and not monitoring_log %}
+<!-- 项目级追踪与预警弹窗：左栏底部「追踪与预警」入口打开（任意项目页可用） -->
+{% include '_tracking_modal.html' %}
+
+<!-- 数据导入弹窗：左栏入口打开，两个页签共用一套居中弹窗 -->
+<div class="cm-modal-mask" id="data-import-mask" data-project="{{ project.id }}" hidden>
+    <div class="cm-modal data-import-modal">
+        <div class="cm-modal-head">
+            <span class="cm-modal-title">数据导入</span>
+            <button type="button" class="icon-btn" id="data-import-close" title="关闭">✕</button>
+        </div>
+        <div class="di-tabs">
+            <button type="button" class="di-tab active" data-tab="subjects">导入受试者</button>
+            <button type="button" class="di-tab" data-tab="followups">导入随访数据</button>
+        </div>
+        <!-- 导入受试者：只新增基本信息，随访数据单独导入 -->
+        <div class="di-pane" id="di-pane-subjects">
+            <div class="di-step" id="vg-import-step-file">
+                <a class="imp-tpl-row" href="/api/projects/{{ project.id }}/subjects/import-template.xlsx">
+                    <span class="imp-tpl-ico">{{ icon('download') }}</span>
+                    <span class="imp-tpl-text">
+                        <span class="imp-tpl-title">受试者导入模板</span>
+                        <span class="imp-tpl-sub">中心号、筛选号、知情日期必填；入组行另填随机号、随机日期、组别</span>
+                    </span>
+                    <span class="imp-tpl-act">下载模板</span>
+                </a>
+                <div class="imp-pick" id="vg-import-pick" role="button" tabindex="0" aria-label="选择受试者导入文件">
+                    <input type="file" id="vg-import-file" accept=".xlsx" hidden>
+                    <span class="imp-pick-empty">
+                        <span class="imp-pick-ico">{{ icon('upload') }}</span>
+                        <span class="imp-pick-main">点击选择 .xlsx 文件</span>
+                        <span class="imp-pick-sub">或拖拽到此处</span>
+                    </span>
+                    <span class="imp-pick-file">
+                        <span class="imp-pick-ico">{{ icon('excel') }}</span>
+                        <span class="imp-file-meta">
+                            <span class="imp-file-name"></span>
+                            <span class="imp-file-size"></span>
+                        </span>
+                        <button type="button" class="icon-btn imp-pick-x" title="移除文件" aria-label="移除文件">✕</button>
+                    </span>
+                </div>
+                <p class="di-hint">只新增受试者，筛选号或随机号重复会整批退回；筛败行只需填筛败原因和日期，不生成随访计划。</p>
+                <div class="cm-modal-foot">
+                    <button class="btn btn-ghost btn-sm vg-import-cancel" type="button">取消</button>
+                    <button class="btn btn-primary btn-sm" id="vg-import-submit" type="button" disabled>开始导入</button>
+                </div>
+            </div>
+            <div id="vg-import-step-result" hidden></div>
+        </div>
+        <!-- 导入随访数据：按规则集分表，带出现有值；默认空白=保留，可勾选清空；计划外访视独立 sheet 只新增；先预览再确认 -->
+        <div class="di-pane" id="di-pane-followups" hidden>
+            <div class="di-step" id="fu-import-step-file">
+                <a class="imp-tpl-row" href="/api/projects/{{ project.id }}/followups/import-template.xlsx">
+                    <span class="imp-tpl-ico">{{ icon('download') }}</span>
+                    <span class="imp-tpl-text">
+                        <span class="imp-tpl-title">随访数据模板</span>
+                        <span class="imp-tpl-sub">按当前规则集分表，含「计划外访视」独立表，受试者信息已带出</span>
+                    </span>
+                    <span class="imp-tpl-act">下载模板</span>
+                </a>
+                <div class="imp-pick" id="fu-import-pick" role="button" tabindex="0" aria-label="选择随访数据导入文件">
+                    <input type="file" id="fu-import-file" accept=".xlsx" hidden>
+                    <span class="imp-pick-empty">
+                        <span class="imp-pick-ico">{{ icon('upload') }}</span>
+                        <span class="imp-pick-main">点击选择 .xlsx 文件</span>
+                        <span class="imp-pick-sub">或拖拽到此处</span>
+                    </span>
+                    <span class="imp-pick-file">
+                        <span class="imp-pick-ico">{{ icon('excel') }}</span>
+                        <span class="imp-file-meta">
+                            <span class="imp-file-name"></span>
+                            <span class="imp-file-size"></span>
+                        </span>
+                        <button type="button" class="icon-btn imp-pick-x" title="移除文件" aria-label="移除文件">✕</button>
+                    </span>
+                </div>
+                <label class="fu-clear-opt">
+                    <input type="checkbox" id="fu-import-clear">
+                    <span>清空未填项：留空的单元格删除原有日期 / 状态 / 内容 / 备注；不勾选时留空保留原值</span>
+                </label>
+                <p class="di-hint">填写随访日期、状态、随访内容、备注和终点完成日期；计划外访视在独立 sheet 一行填一次、只新增不覆盖；导入前会显示新增、更新、清空各多少条记录。</p>
+                <div class="cm-modal-foot">
+                    <button class="btn btn-ghost btn-sm fu-import-cancel" type="button">取消</button>
+                    <button class="btn btn-primary btn-sm" id="fu-import-preview" type="button" disabled>预览变更</button>
+                </div>
+            </div>
+            <div class="di-step" id="fu-import-step-preview" hidden>
+                <div class="fu-import-summary" id="fu-import-summary"></div>
+                <div class="cm-modal-foot">
+                    <button class="btn btn-ghost btn-sm" id="fu-import-back" type="button">返回修改</button>
+                    <button class="btn btn-primary btn-sm" id="fu-import-commit" type="button">确认导入</button>
+                </div>
+            </div>
+            <div id="fu-import-step-result" hidden></div>
+        </div>
+    </div>
+</div>
+<template id="imp-icon-check">{{ icon('check') }}</template>
+<template id="imp-icon-alert">{{ icon('alert') }}</template>
+
+<!-- 项目配置弹窗：由左栏底部入口打开 -->
+<div class="st-modal-mask" id="st-modal" hidden>
+    <div class="st-modal">
+        <div class="st-modal-head">
+            <span class="st-modal-title">项目配置</span>
+            <div class="st-modal-actions">
+                <button class="btn btn-ghost btn-sm" id="st-config-export" type="button">导出配置</button>
+                <button class="btn btn-ghost btn-sm" id="st-config-import" type="button">导入配置</button>
+                <button class="ov-modal-close" id="st-close" type="button" title="关闭">✕</button>
+            </div>
+        </div>
+        <input type="file" id="st-config-file" accept=".json,application/json" hidden>
+        <div class="st-modal-body">
+            {% include '_project_settings.html' %}
+        </div>
+    </div>
+</div>
+
+<!-- 项目记事：Univer 自由表格，项目私有，自动保存，可导出 Excel -->
+{% include '_project_notes.html' %}
+
+<!-- 回收站弹窗：删除的数据先到这里，可批量恢复或永久删除 -->
+{% include '_recycle_sheet.html' %}
+<!-- 中心列表弹窗：左栏「中心列表」入口，进行中 / 已归档集中管理 -->
+{% include '_centers_sheet.html' %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/subject_quickopen.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_materials.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_shell.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_notes.js') }}"></script>
+{% if subject_id %}
+<script src="{{ url_for('static', filename='js/subject_detail.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_link.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_history.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_pd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_meds.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_ae.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sae_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_sae.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_summary.js') }}"></script>
+{% elif active == 'subjects' %}
+<script src="{{ url_for('static', filename='js/sae_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/quick_forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/subject_archive.js') }}"></script>
+<script src="{{ url_for('static', filename='js/screen_fail.js') }}"></script>
+{% endif %}
+{% if not subject_id and not monitoring_log %}
+<script src="{{ url_for('static', filename='js/tracking_shared.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tracking_page.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_imports.js') }}"></script>
+<script src="{{ url_for('static', filename='js/visit_rules.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ae_sae_config.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mail_rules.js') }}"></script>
+<script src="{{ url_for('static', filename='js/emails.js') }}"></script>
+<script src="{{ url_for('static', filename='js/recycle_project.js') }}"></script>
+<script src="{{ url_for('static', filename='js/centers.js') }}"></script>
+<script src="{{ url_for('static', filename='js/project_sheets.js') }}"></script>
+{% endif %}
+{% if monitoring_wb %}
+<script src="{{ url_for('static', filename='js/monitoring_todo_form.js') }}"></script>
+<script src="{{ url_for('static', filename='js/monitoring_workbook.js') }}"></script>
+<script src="{{ url_for('static', filename='js/monitoring_prompt.js') }}"></script>
+{% endif %}
+{% endblock %}

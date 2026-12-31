@@ -1,0 +1,24 @@
+<!-- 中心管理弹窗：项目页左栏「中心列表」入口，进行中 / 已归档页签 + 中心卡片列表 -->
+<div class="rail-sheet-mask" id="sheet-centers" data-project="{{ project.id }}" hidden>
+    <div class="cm-modal rail-sheet rail-sheet--centers">
+        <div class="cm-modal-head">
+            <span class="cm-modal-title">中心列表</span>
+            <button type="button" class="icon-btn rail-sheet-close" title="关闭">✕</button>
+        </div>
+        <section class="centers-page ct-list-page" data-project="{{ project.id }}">
+            <div class="centers-toolbar">
+                <div class="home-proj-tabs centers-tabs" id="centers-tabs">
+                    <button type="button" data-tab="active" class="is-on">进行中 <span id="centers-active-count">0</span></button>
+                    <button type="button" data-tab="archived">已归档 <span id="centers-archived-count">0</span></button>
+                </div>
+                <span class="centers-count" id="centers-count"></span>
+                <button class="btn btn-primary btn-sm bar-end" id="center-add">新增中心</button>
+            </div>
+            <div class="centers-list" id="centers-list"></div>
+            <div class="empty-state" id="centers-empty" hidden>
+                <div class="empty-title">暂无中心</div>
+                <div class="empty-sub">点击右上角「新增中心」添加第一家中心</div>
+            </div>
+        </section>
+    </div>
+</div>

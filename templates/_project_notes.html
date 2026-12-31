@@ -1,0 +1,37 @@
+<!-- 项目记事（网页版）：全项目共享的自由文本记事，左侧列表 + 右侧编辑（外壳沿用追踪与预警弹窗风格） -->
+<div class="cm-modal-mask mgmt-mask" id="notesOverlay" hidden>
+    <div class="cm-modal mgmt-modal pn-modal" id="notesModal" data-project="{{ project.id }}" data-project-name="{{ project.short_name }}">
+        <div class="cm-modal-head pn-head">
+            <span class="cm-modal-title">项目记事</span>
+            <span class="pn-shared-tag">全项目共享</span>
+            <span class="pn-head-meta" id="notesMeta"></span>
+            <span class="ps-msg" id="notesMsg"></span>
+            <button class="btn btn-ghost btn-sm pn-export-btn" id="notesExport" type="button">导出 Excel</button>
+            <button type="button" class="icon-btn mgmt-close" id="notesClose" title="关闭">✕</button>
+        </div>
+        <div class="pn-body">
+            <aside class="pn-side">
+                <div class="pn-side-head">
+                    <input type="search" class="input input-sm" id="pn-search" placeholder="搜索标题或正文" autocomplete="off" aria-label="搜索项目记事">
+                    <button class="btn btn-primary btn-sm" id="pn-add" type="button">新增记事</button>
+                </div>
+                <div class="pn-count" id="pn-count"></div>
+                <div class="pn-list" id="pn-list"></div>
+                <div class="pn-empty" id="pn-empty" hidden>暂无项目记事<br><span>点击「新增记事」记录第一条内容</span></div>
+            </aside>
+            <section class="pn-editor" id="pn-editor">
+                <div class="pn-editor-empty" id="pn-editor-empty">选择左侧记事查看或编辑，或点击「新增记事」</div>
+                <div class="pn-editor-form" id="pn-editor-form" hidden>
+                    <input type="text" class="input pn-title" id="pn-title" maxlength="200" placeholder="记事标题" aria-label="记事标题">
+                    <textarea class="input pn-content" id="pn-content" placeholder="在这里记录内容，支持自由换行…" aria-label="记事内容"></textarea>
+                    <div class="pn-foot">
+                        <span class="pn-updated" id="pn-updated"></span>
+                        <span class="flex-space"></span>
+                        <button class="btn btn-ghost btn-sm pn-delete" id="pn-delete" type="button">删除</button>
+                        <button class="btn btn-primary btn-sm" id="pn-save" type="button">保存</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

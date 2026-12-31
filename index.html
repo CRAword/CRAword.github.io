@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-fs="normal" data-bg="default">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRA 工作台</title>
+    <link rel="icon" href="/static/branding/app.ico">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261231">
+    <script>
+        /* 尽早应用界面偏好，避免闪烁 */
+        (function () {
+            try {
+                var p = JSON.parse(localStorage.getItem('cra_ui_prefs') || '{}');
+                if (p.fs) document.documentElement.setAttribute('data-fs', p.fs);
+                if (p.bg) document.documentElement.setAttribute('data-bg', p.bg);
+            } catch (e) { /* 忽略损坏的本地配置 */ }
+        })();
+    </script>
+    <style>
+        /* 渲染容器承接 body 的纵向 flex 布局，保证各页面白框铺满整个视口 */
+        #app { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+        body.web-booting #app { visibility: hidden; }
+        .web-boot-mask {
+            position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+            background: rgba(248, 250, 252, .92); font-size: 13px; color: #475569; letter-spacing: .02em;
+        }
+        .web-boot-mask[hidden] { display: none; }
+        .web-toast {
+            position: fixed; left: 50%; top: 22px; transform: translateX(-50%); z-index: 10000;
+            padding: 9px 18px; border-radius: 8px; background: #1e293b; color: #fff;
+            font-size: 12.5px; box-shadow: 0 8px 28px rgba(15, 23, 42, .22); max-width: 70vw;
+        }
+        .web-toast[hidden] { display: none; }
+    </style>
+</head>
+<body class="web-booting">
+<div id="app"></div>
+<div class="web-boot-mask" id="web-boot-mask">正在加载工作台…</div>
+<div class="web-toast" id="web-toast" hidden></div>
+
+<script src="/vendor/sql-wasm.js"></script>
+<script src="/vendor/nunjucks.min.js"></script>
+<script src="/vendor/xlsx.full.min.js"></script>
+<script src="/js/core/util.js"></script>
+<script src="/js/core/icons.js"></script>
+<script src="/js/core/schema.js"></script>
+<script src="/js/core/db.js"></script>
+<script src="/js/core/api-base.js"></script>
+<script src="/js/core/domain.js"></script>
+<script src="/js/core/help.js"></script>
+<script src="/js/api/home.js"></script>
+<script src="/js/api/projects.js"></script>
+<script src="/js/api/notes.js"></script>
+<script src="/js/api/rules.js"></script>
+<script src="/js/api/subjects.js"></script>
+<script src="/js/api/tracking.js"></script>
+<script src="/js/api/monitoring.js"></script>
+<script src="/js/api/monitoring_prompt.js"></script>
+<script src="/js/api/supply.js"></script>
+<script src="/js/api/ledger.js"></script>
+<script src="/js/api/expenses.js"></script>
+<script src="/js/api/todo_notify.js"></script>
+<script src="/js/api/ae.js"></script>
+<script src="/js/api/reports.js"></script>
+<script src="/js/api/export.js"></script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/expense_form.js"></script>
+<script src="/js/core/demo-data.js"></script>
+<script src="/js/core/router.js"></script>
+<script src="/js/core/web-extras.js"></script>
+</body>
+</html>

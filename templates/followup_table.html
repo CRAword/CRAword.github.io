@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}随访汇总 · {{ project.short_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/followup_univer.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/data_tables.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ft-overlay dt-page" id="dtPage"
+     data-project="{{ project.id }}" data-center="{{ nav_center.id if nav_center else '' }}"
+     data-kind="followup" data-project-name="{{ project.short_name }}">
+    <div class="ft-head">
+        <nav class="ft-crumb">
+            <a class="ft-crumb-back" href="/project/{{ project.id }}/subjects" title="返回项目">{{ project.short_name }}</a>
+            {% if nav_center %}
+            <span class="ft-crumb-sep">›</span>
+            <a class="ft-crumb-back" href="/project/{{ project.id }}/centers/{{ nav_center.id }}"
+               title="返回中心概览">{{ nav_center.center_no }}中心{% if nav_center.center_name %} · {{ nav_center.center_name }}{% endif %}</a>
+            {% endif %}
+            <span class="ft-crumb-sep">›</span>
+            <span class="ft-crumb-cur">随访汇总</span>
+        </nav>
+        <span class="ft-meta" id="ftMeta"></span>
+        <span class="ft-readonly">只读</span>
+        <span class="ft-hint">数据自动生成，导出为 Excel 汇总工作簿</span>
+        <button class="ft-export" id="ftExport" type="button" disabled>导出 Excel</button>
+    </div>
+    <div class="dt-tabs" id="dtTabs"></div>
+    <div class="ft-body">
+        <div class="dt-table-wrap" id="dtWrap"><div class="dt-loading">正在加载随访汇总…</div></div>
+    </div>
+</div>
+{% endblock %}

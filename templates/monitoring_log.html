@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}监查记录 · {{ project.short_name }}{% endblock %}
+{% block head %}
+<style>
+.mon-log-page { display: flex; flex-direction: column; gap: 10px; }
+.project-main--fill .mon-log-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.project-main--fill .mon-log-page > * { flex: 0 0 auto; min-width: 0; }
+.project-main--fill .mon-log-page > .cd-table-scroll { max-height: none; overflow: visible; }
+.mn-items-table { width: 100%; }
+.mon-log-summary { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; line-height: 1.7; min-width: 0; }
+.mon-log-summary .kv { display: inline-flex; gap: 4px; align-items: baseline; }
+.mon-log-summary .k { color: var(--text-3); }
+.mon-log-summary .v { color: var(--text); font-weight: 600; }
+.mon-log-msg { font-size: 12px; color: var(--text-3); }
+.mon-log-msg.is-ok { color: #2e9e6b; }
+.mon-log-msg.is-err { color: #d14343; }
+.mn-items-table td { vertical-align: middle; }
+.mn-items-table .mn-seq { color: var(--text-3); text-align: center; }
+.mn-items-table tbody tr { cursor: pointer; }
+.mn-items-table tbody tr:hover { background: rgba(120, 160, 255, .06); }
+.mn-cell-text { white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
+.mn-status-tag {
+    display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+    font-size: 12px; border: 1px solid transparent; white-space: nowrap;
+}
+.mn-status-tag--open { color: #b26a00; background: rgba(255, 180, 60, .14); border-color: rgba(255, 180, 60, .35); }
+.mn-status-tag--done { color: #2e9e6b; background: rgba(70, 190, 130, .12); border-color: rgba(70, 190, 130, .28); }
+.mn-status-toggle { cursor: pointer; font: inherit; font-size: 12px; line-height: 1.5; }
+.mn-status-toggle:hover { filter: brightness(.97); }
+.mn-status-toggle:disabled { cursor: default; opacity: .7; }
+.mon-log-addbar { display: flex; justify-content: flex-start; padding-top: 2px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="project-crumb-bar project-crumb-bar--center">
+    <nav class="crumb">
+        <a href="/">工作台首页</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/subjects">{{ project.short_name }}</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/centers/{{ center.id }}">{{ center.center_no }}中心{% if center.center_name %} · {{ center.center_name }}{% endif %}</a>
+        <span class="crumb-sep">›</span>
+        <a href="/project/{{ project.id }}/centers/{{ center.id }}/monitoring">监查记录</a>
+        <span class="crumb-sep">›</span>
+        <span class="crumb-cur">第 {{ index }} 次监查</span>
+    </nav>
+    {% if center.archived_at %}<span class="center-archived-badge">已归档 · 只读</span>{% endif %}
+    <button type="button" class="mn-capsule-btn mn-prompt-capsule" id="mn-prompt-capsule"
+            title="监查提示（我是否查过）" aria-expanded="false" aria-controls="mnp-pane">
+        <span class="mn-capsule-label">监查提示<span class="mn-todo-count" id="mn-prompt-count"></span></span>
+        <span class="todo-caret mn-capsule-caret">▾</span>
+    </button>
+    {% include '_subject_quickopen.html' %}
+</div>
+<div class="project-shell" id="nw-root">
+    <div class="project-scroll">
+    <main class="project-main project-main--fill">
+        <section class="centers-page mon-log-page" id="mon-log-root"
+                 data-log="{{ log.id }}" data-project="{{ project.id }}" data-center="{{ center.id }}"
+                 {% if center.archived_at %}data-archived="1"{% endif %}>
+            {% if center.archived_at %}
+            <div class="center-archive-notice">中心已归档，历史数据只读；如需修改，请先在中心列表恢复为进行中。</div>
+            {% endif %}
+            <div class="cd-toolbar">
+                <div class="mon-log-summary" id="mon-summary"><span class="k">正在加载…</span></div>
+                <div class="bar-actions">
+                    <span class="mon-log-msg" id="mon-msg"></span>
+                    <button class="btn btn-ghost btn-sm" id="mon-export" type="button">导出 Excel</button>
+                </div>
+            </div>
+            <div class="cd-table-scroll">
+                <table class="cd-table mn-items-table">
+                    <colgroup>
+                        <col style="width:3.5rem"><col style="width:13%"><col style="width:57%">
+                        <col><col style="width:6rem">
+                    </colgroup>
+                    <thead>
+                        <tr><th>序号</th><th>监查内容</th><th>监查详情</th><th>备注</th><th>状态</th></tr>
+                    </thead>
+                    <tbody id="mon-items-body"></tbody>
+                </table>
+            </div>
+            <div class="mon-log-addbar">
+                <button class="btn btn-ghost btn-sm" id="mon-add-row" type="button"{% if center.archived_at %} disabled{% endif %}>＋ 添加一行</button>
+            </div>
+        </section>
+    </main>
+    </div>
+</div>
+{% endblock %}

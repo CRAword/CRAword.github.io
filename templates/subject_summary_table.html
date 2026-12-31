@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}受试者汇总 · {{ project.short_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='univer/followup-table.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/followup_univer.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ft-overlay" id="ftOverlay">
+    <div class="ft-head">
+        <nav class="ft-crumb">
+            <a class="ft-crumb-back" id="ftBack" href="{{ url_for('project_page', pid=project.id, section='subjects') }}" title="返回项目">{{ project.short_name }}</a>
+            {% if nav_center %}
+            <span class="ft-crumb-sep">›</span>
+            <a class="ft-crumb-back" href="{{ url_for('center_page', pid=project.id, cid=nav_center['id']) }}" title="返回中心概览" data-center-id="{{ nav_center['id'] }}" data-center-fmt="no-center-name">{{ nav_center['center_no'] }}中心{% if nav_center['center_name'] %} · {{ nav_center['center_name'] }}{% endif %}</a>
+            {% endif %}
+            <span class="ft-crumb-sep">›</span>
+            <span class="ft-crumb-cur">受试者汇总</span>
+        </nav>
+        <span class="ft-meta" id="ftMeta"></span>
+        <span class="ps-msg" id="ftMsg"></span>
+        <span class="ft-readonly">只读</span>
+        <span class="ft-hint">按列筛选 · 点击编号打开档案 · 修改不保存</span>
+        <button class="ft-export" id="ftExport" type="button" disabled>导出完整 Excel</button>
+    </div>
+    <div class="ft-body">
+        <div class="ft-canvas" id="followupTable" data-project="{{ project.id }}" data-src="/api/projects/{{ project.id }}/subject-summary-table"></div>
+        <div class="ft-empty" id="ftEmpty">正在加载受试者汇总…</div>
+    </div>
+</div>
+<button id="ftCard" type="button" hidden></button>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='univer/followup-table.js') }}"></script>
+<script type="module">
+document.getElementById('ftCard').click();
+</script>
+{% endblock %}
